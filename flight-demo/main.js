@@ -7,6 +7,8 @@ const fieldBar = document.getElementById('fieldBar');
 const helpEl = document.getElementById('help');
 if (matchMedia('(pointer: coarse)').matches) {
     statusEl.textContent = 'Left stick flies; drag right to look. LIFT grabs, PULSE throws, HOVER brakes.';
+    const missionEl = document.getElementById('mission');
+    if (missionEl) missionEl.textContent = missionEl.textContent.replace('press E to lift it', 'tap LIFT to lift it');
 }
 
 const TAU = Math.PI * 2;
@@ -754,8 +756,8 @@ function update(dt, now) {
   acc.addScaledVector(r, touchMove.x);
   acc.addScaledVector(f, -touchMove.y);
   const boost = keys.has('ShiftLeft') || keys.has('ShiftRight') ? motion.boost : 1;
-  if (keys.has('Space')) acc.y += 1;
-  if (keys.has('ControlLeft') || keys.has('ControlRight')) acc.y -= 1;
+  if (keys.has('Space') || keys.has('ArrowUp')) acc.y += 1;
+  if (keys.has('ArrowDown') || keys.has('ControlLeft') || keys.has('ControlRight')) acc.y -= 1;
   const braking = keys.has('KeyX');
   const inputAmount = Math.min(1, acc.length());
   if (inputAmount > 0) acc.normalize().multiplyScalar(inputAmount * (experience.style === 'hero' ? motion.heroSpeed : motion.panSpeed) * boost);
@@ -784,7 +786,10 @@ function update(dt, now) {
     player.vel.y = -18;
     statusEl.textContent = 'Fall detected: emergency lift system armed.';
   }
-  const commandedDescent = acc.y < -1;
+  // Releasing a descend key leaves downward momentum; keep treating it as deliberate for a moment
+  // so a controlled descent doesn't fire the fall-arrest system.
+  if (acc.y < -1) player.lastDescentCmdAt = now;
+  const commandedDescent = acc.y < -1 || now - (player.lastDescentCmdAt ?? -1e9) < 1500;
   const fallSeverity = commandedDescent ? 0 : clamp((-player.vel.y - 3.5) / 11, 0, 1);
   const heliumTarget = fallSeverity > 0.08 ? clamp(fallSeverity * 1.45, 0, 1) : 0;
   const chuteTarget = !commandedDescent && (player.vel.y < -9 || (surfaceClearance < 7 && player.vel.y < -5)) ? 1 : 0;
