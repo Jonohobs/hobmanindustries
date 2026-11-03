@@ -376,14 +376,31 @@ function makeRooftopDrone(index) {
   const halo = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.035, 6, 20).rotateX(Math.PI / 2), glowMat);
   halo.position.y = 0.02;
   drone.add(halo);
+  // Line spool: the drone is a flying winch. Drum turns as line pays out / winds in.
+  const spool = new THREE.Group();
+  const drumMat = new THREE.MeshStandardMaterial({ color: 0x9fdcff, emissive: 0x1d5a80, emissiveIntensity: 0.6, roughness: 0.4, metalness: 0.6 });
+  spool.add(new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.34, 16).rotateZ(Math.PI / 2), drumMat));
+  for (const x of [-0.18, 0.18]) {
+    const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.03, 20).rotateZ(Math.PI / 2), shellMat);
+    flange.position.x = x;
+    spool.add(flange);
+    const tick = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.2, 0.05), glowMat);
+    tick.position.set(x * 1.12, 0.12, 0);
+    spool.add(tick);
+  }
+  spool.position.y = -0.22;
+  drone.add(spool);
+  drone.userData.spool = spool;
+  drone.userData.drumMat = drumMat;
+  drone.userData.halo = halo;
   const fieldPoint = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), glowMat);
-  fieldPoint.position.y = -0.28;
+  fieldPoint.position.y = -0.38;
   drone.add(fieldPoint);
   const beacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.18), glowMat);
   beacon.position.y = 0.42;
   drone.add(beacon);
   drone.userData.fieldPoint = fieldPoint;
-  drone.scale.setScalar(1.35);
+  drone.scale.setScalar(2.1); // big enough that the spool reads as a winch from the flyer's view
   scene.add(drone);
   return drone;
 }
@@ -522,6 +539,7 @@ const droneMooringStrings = rooftopDrones.map(() => makeString());
 const droneAssistStrings = rooftopDrones.map(() => makeString());
 const carrierBridgeString = makeString();
 const droneSpanStrings = [makeString(), makeString()];
+const towString = makeString();
 const safetyStrings = [makeString(), makeString(), makeString(), makeString()];
 const padStrings = padPositions.map(() => makeString()); // ambient web flavor
 
@@ -666,6 +684,29 @@ function updateRooftopDrones(dt, now) {
     pulleyTrolley.position.clone().addScaledVector(ahead, 1.9).add(V(0, -4.6, 0)),
     center.clone().addScaledVector(span, 3.15).addScaledVector(ahead, 0.7).add(V(0, -3.4, 0))
   ];
+  if (!player.grabbed) {
+    const r = right(), fwdDir = flatForward();
+    const hv = V(player.vel.x, 0, player.vel.z);
+    const lat = clamp(hv.dot(r) / 14, -1, 1);
+    const fwd = clamp(hv.dot(fwdDir) / 14, -1, 1);
+    const winchY = Math.min(leftWinch.y, rightWinch.y) - 2.4;
+    const aboveFlyer = y => Math.max(y, player.pos.y + 2.2);
+    [-1, 1].forEach((side, k) => {
+      const pull = Math.max(0, side * lat); // the drone on the side you steer toward yanks you over
+      const t = player.pos.clone().addScaledVector(r, side * (2.4 + pull * 6)).addScaledVector(fwdDir, fwd * 1.5);
+      t.y = aboveFlyer(lerp(winchY, player.pos.y + 1.4, pull * 0.6));
+      targets[k === 0 ? 0 : 2] = t;
+    });
+    const tow = Math.abs(fwd);
+    rooftopDrones[1].userData.tow = tow > 0.15 ? tow : 0;
+    if (tow > 0.15) { // tow winch leads you forward or back
+      const t = player.pos.clone().addScaledVector(fwdDir, Math.sign(fwd) * (2.2 + tow * 7));
+      t.y = aboveFlyer(lerp(winchY, player.pos.y + 1.2, tow * 0.7));
+      targets[1] = t;
+    }
+  } else {
+    rooftopDrones[1].userData.tow = 0;
+  }
   if (player.grabbed) {
     const desiredLoad = player.pos.clone().addScaledVector(forward(), player.grabDistance);
     const targetCenter = targets.reduce((sum, target) => sum.add(target), V()).multiplyScalar(1 / targets.length);
@@ -683,7 +724,8 @@ function updateRooftopDrones(dt, now) {
     } else {
       drone.position.lerp(target, 1 - Math.pow(0.015, dt));
     }
-    drone.rotation.y += dt * (0.65 + i * 0.12);
+    drone.rotation.y = lerp(drone.rotation.y, player.yaw, 1 - Math.pow(0.02, dt));
+    drone.userData.halo.rotation.y += dt * (6 + i);
     drone.userData.settled = drone.position.distanceTo(target) < 0.7;
     drone.userData.carrierPoint = i === 0
       ? leftWinch
@@ -994,9 +1036,29 @@ function update(dt, now) {
   ];
   liftStrings.forEach((s, i) => {
     const attachment = suspensionAttachments[i];
-    const carrier = carrierBlimps[attachment.carrier];
+    const winch = rooftopDrones[attachment.carrier === 0 ? 0 : 2];
     const harnessPoint = attachment.anchor.getWorldPosition(V());
-    updateString(s, blimpAnchor(carrier), harnessPoint, liftTension);
+    updateString(s, fieldAnchorPoint(winch), harnessPoint, liftTension);
+  });
+  const towDrone = rooftopDrones[1];
+  if (towDrone.userData.tow > 0) {
+    const chest = suspensionAnchors.leftShoulder.getWorldPosition(V()).lerp(suspensionAnchors.rightShoulder.getWorldPosition(V()), 0.5);
+    updateString(towString, fieldAnchorPoint(towDrone), chest, clamp(0.55 + towDrone.userData.tow * 0.45, 0, 1));
+  } else {
+    towString.visible = false;
+  }
+  // Spools turn by the line they pay out (+) or wind in (-), and glow while reeling.
+  rooftopDrones.forEach((drone, i) => {
+    const from = fieldAnchorPoint(drone);
+    let length = 0;
+    if (i === 1) length = towString.visible ? from.distanceTo(suspensionAnchors.leftShoulder.getWorldPosition(V()).lerp(suspensionAnchors.rightShoulder.getWorldPosition(V()), 0.5)) : 0;
+    else for (const k of (i === 0 ? ['leftShoulder', 'leftHip'] : ['rightShoulder', 'rightHip'])) length += from.distanceTo(suspensionAnchors[k].getWorldPosition(V()));
+    const prev = drone.userData.lineLength;
+    const delta = prev === undefined || Math.abs(length - prev) > 6 ? 0 : length - prev;
+    drone.userData.lineLength = length;
+    drone.userData.spool.rotation.x += delta / 0.14;
+    const rate = dt > 0 ? Math.min(1, Math.abs(delta) / dt / 4) : 0;
+    drone.userData.drumMat.emissiveIntensity = lerp(drone.userData.drumMat.emissiveIntensity, 0.6 + rate * 1.6, 1 - Math.pow(0.001, dt));
   });
   if (player.grabbed) {
     const o = player.grabbed;
@@ -1012,7 +1074,7 @@ function update(dt, now) {
   }
   padStrings.forEach((s, i) => updateString(s, blimpAnchor(nearestBlimps(padPositions[i], 1)[0]), padPositions[i], 0.06));
   // Reveal changes presentation only; the simulated load path remains the same.
-  for (const line of [...liftStrings, ...grabStrings, ...droneMooringStrings, ...droneSpanStrings, ...padStrings, carrierBridgeString]) {
+  for (const line of [...liftStrings, ...grabStrings, ...droneMooringStrings, ...droneSpanStrings, ...padStrings, carrierBridgeString, towString]) {
     line.material.opacity *= experience.reveal ? 1 : 0.035;
   }
   for (const craft of [...blimps, ...rooftopDrones, pulleyTrolley]) craft.visible = experience.reveal;
