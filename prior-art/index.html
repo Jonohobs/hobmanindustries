@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Public Prior Art Disclosure v1.0 — Hobman Industries / Parker Commons Ltd (15 Dec 2026)</title>
+  <link rel="icon" href="data:," />
+  <style>
+    :root {
+      --ink: #111827;
+      --muted: #4b5563;
+      --accent: #0f4c81;
+      --border: #d1d5db;
+      --tint: #f3f7fb;
+      --bg: #ffffff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 36px 24px 64px;
+      background: #f8fafc;
+      color: var(--ink);
+      font-family: Georgia, "Times New Roman", serif;
+      line-height: 1.62;
+      font-size: 15px;
+    }
+    main {
+      max-width: 820px;
+      margin: 0 auto;
+      background: var(--bg);
+      padding: 48px 54px;
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      box-shadow: 0 8px 30px rgba(15, 23, 42, 0.05);
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+    }
+    .topbar a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .topbar a:hover { text-decoration: underline; }
+    .topbar-actions { display: flex; gap: 14px; }
+    .doc-label {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    h1 {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 24px;
+      line-height: 1.28;
+      margin: 0 0 18px;
+      color: #0b192c;
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px 20px;
+      padding: 14px 16px;
+      background: var(--tint);
+      border: 1px solid #d7e3f0;
+      border-radius: 6px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 12.5px;
+      margin-bottom: 20px;
+    }
+    .meta-grid strong { color: #0b192c; }
+    .notice {
+      padding: 12px 16px;
+      border-left: 4px solid var(--accent);
+      background: #f0f6fc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      color: #1f2937;
+      margin-bottom: 26px;
+    }
+    h2 {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 16.5px;
+      color: var(--accent);
+      margin: 28px 0 10px;
+      padding-bottom: 5px;
+      border-bottom: 1px solid #e5e7eb;
+      page-break-after: avoid;
+    }
+    h3 {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      color: #1f2937;
+      margin: 18px 0 8px;
+      page-break-after: avoid;
+    }
+    p { margin: 0 0 11px; }
+    ul, ol { margin: 6px 0 14px 22px; padding: 0; }
+    li { margin-bottom: 6px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0 18px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 12.5px;
+      page-break-inside: avoid;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: var(--tint);
+      color: #0b192c;
+      font-weight: 700;
+    }
+    .formula {
+      font-family: "Courier New", Consolas, monospace;
+      font-size: 13px;
+      background: #f3f4f6;
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+    footer {
+      margin-top: 34px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    @media (max-width: 640px) {
+      body { padding: 14px 10px 40px; }
+      main { padding: 24px 18px; }
+      .meta-grid { grid-template-columns: 1fr; }
+    }
+    @media print {
+      @page { margin: 16mm 16mm 18mm; size: A4; }
+      body { background: #fff; padding: 0; font-size: 11.5pt; line-height: 1.5; }
+      main { max-width: none; border: 0; box-shadow: none; padding: 0; }
+      .topbar { display: none; }
+      h1 { font-size: 17pt; }
+      h2 { font-size: 13pt; margin-top: 18pt; }
+      h3 { font-size: 11pt; margin-top: 12pt; }
+      table { font-size: 9.5pt; }
+      tr, .notice, .meta-grid { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="topbar">
+      <a href="../">&larr; Back to hobmanindustries.com</a>
+      <div class="topbar-actions">
+        <a href="./hobman-industries-prior-art-v1.0-2026-12-15.pdf">Download PDF (v1.0)</a>
+        <a href="javascript:window.print()">Print</a>
+      </div>
+    </div>
+
+    <div class="doc-label">Defensive Publication &middot; Open Technical Disclosure &middot; Version 1.0</div>
+    <h1>Invisible-Filament Networks, Actively Stabilised Field-Strut Tensegrity, Tension-Migration Suits, and Aerial Sky-Crane Flight &amp; Telekinesis Systems</h1>
+
+    <div class="meta-grid">
+      <div><strong>Author / Inventor:</strong> Jonathan Hobman</div>
+      <div><strong>Organisation:</strong> Hobman Industries / Parker Commons Ltd</div>
+      <div><strong>Publication Date:</strong> 15 December 2026</div>
+      <div><strong>Version:</strong> v1.0 (Iterative Public Prior Art)</div>
+      <div><strong>Prior Filing Reference:</strong> GB2608442.6 (filed 12 April 2026)</div>
+      <div><strong>Licence:</strong> CC BY 4.0 (Public Prior Art)</div>
+      <div><strong>Canonical URL:</strong> https://hobmanindustries.com/prior-art/</div>
+      <div><strong>Repository:</strong> github.com/Jonohobs/hobmanindustries</div>
+    </div>
+
+    <div class="notice">
+      <strong>Defensive Publication Notice:</strong> This document is intentionally published as public prior art to establish a verifiable public disclosure date and prevent third parties from patenting the architectures, mechanisms, control methods, and combinations described herein. It is published under Creative Commons Attribution 4.0 (CC BY 4.0) so that the design space remains open.
+    </div>
+
+    <h2>Abstract</h2>
+    <p>This disclosure sets out integrated physical architectures, mechanical mechanisms, wearable end-effectors, and control methods for visually imperceptible remote object manipulation ("telekinesis") and supported human flight using pre-tensioned, high-aspect-ratio filament networks. Six core technical contributions are disclosed:</p>
+    <ol>
+      <li><strong>Actively stabilised field-strut tensegrity networks</strong> in which electromagnet-bearing nodes repel across open gaps as solid-free, real-time tunable compression members stabilised via Hessian-eigenvalue feedback, optionally combined with current-carrying Lorentz filaments, Joule-heated coiled contractile filaments, oscillating-field power harvesting, and reconfigurable latching nodes with tension-ramped zero-spike handover.</li>
+      <li><strong>Circular (radial) and square-grid multi-tier filament webs</strong> suspended from overhead buoyancy carriers (blimps) and steered laterally by perimeter winch drones, with drop filaments descending from every magnetic canopy node, studded with intermediate magnetic nodes, and terminating across the entire node-facing surface of an object or human body rather than pinching at a single hub.</li>
+      <li><strong>A wearable tension-migration flight suit</strong> combining an ultra-high-molecular-weight polyethylene (UHMWPE) structural textile, distributed tension bus rails, fast-switching electroadhesive clutch patches (migrating attachment loads across the body faster than human cutaneous perception), and switchable laminar-jamming panels (soft fabric for walking &harr; rigid airframe in flight).</li>
+      <li><strong>Continuous-roll anti-tangling tether routing</strong>, including both dynamic clutch detach/reattach switching and <strong>Dirac belt-trick / SO(3) 720&deg; anti-twister multi-tether routing</strong> for a continuously rolling suspended body or person.</li>
+      <li><strong>Optical invisibility engineering and altitude-tiered tether budgets</strong>, pairing matte or wide-bandgap transparent sub-wavelength filaments (such as sparse boron nitride nanotube sheaves with spacer nodes) with a single low-drag jacketed high-altitude run that fans into an invisible multi-strand web only within the final 20&ndash;30 m near observer sightlines.</li>
+      <li><strong>Three-timescale cascade control</strong> decoupling slow buoyancy-carrier station-keeping, mid-bandwidth active-heave-compensated winches, and fast body-scale clutch migration, alongside fail-slack safety bounds and quantitative cable-driven parallel robot (CDPR) workspace benchmarks.</li>
+    </ol>
+
+    <h2>1. Fundamental Design Constraints &amp; Physics Boundaries</h2>
+    <p>Any architecture targeting visually imperceptible object manipulation or supported human flight must satisfy six hard engineering constraints:</p>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 7%;">ID</th>
+          <th style="width: 24%;">Constraint</th>
+          <th>Engineering Bound / Principle</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>C1</strong></td>
+          <td>Optical invisibility (naked eye)</td>
+          <td>Individual strands kept below the human line-detection hyperacuity limit (~0.5 arcsec for high-contrast lines) or below ~200 nm diameter (Rayleigh regime, scatter &prop; d<sup>4</sup> per unit length); matte/anti-glint finish or wide-bandgap transparency; sparse strand spacing (&gt; &lambda;) to avoid fishing-line glint; aggregate sightline optical depth &lt; 1% (Weber contrast limit).</td>
+        </tr>
+        <tr>
+          <td><strong>C2</strong></td>
+          <td>No laceration / distributed load</td>
+          <td>Load spread across many filaments (&le; mN to a few N per strand) and across broad body surfaces (&le; 5&ndash;20 kPa on skin). A single thin strand under full human weight cuts like cheese wire regardless of material strength.</td>
+        </tr>
+        <tr>
+          <td><strong>C3</strong></td>
+          <td>Low stored energy near humans</td>
+          <td>Sensing, computation, and low-power switching live in local nodes and garments; high-energy power sources, heavy winches, cryogenics, and large magnets stay at remote anchors.</td>
+        </tr>
+        <tr>
+          <td><strong>C4</strong></td>
+          <td>Fail slack (graceful degradation)</td>
+          <td>On power loss, sensor fault, or over-tension, actuation ramps down smoothly; redundant load paths prevent zipper-cascade failure, whipping, or arcing; layered backup fall-arrest (inflatable helium bladders + canopy) protects human payloads.</td>
+        </tr>
+        <tr>
+          <td><strong>C5</strong></td>
+          <td>Multisensory coherence</td>
+          <td>Visual, vestibular (semicircular canals and otoliths), and cutaneous/proprioceptive cues align so supported motion feels free rather than hung from a single point.</td>
+        </tr>
+        <tr>
+          <td><strong>C6</strong></td>
+          <td>Untangled topology</td>
+          <td>Continuous rolling, looping, and limb movement without winding or snagging tethers.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Why Tension Through Fibres Outperforms Remote Magnetic Gradients</h3>
+    <p>Magnetic force on a magnetised mass scales as <span class="formula">F = m &middot; &nabla;B = &sigma; &middot; mass &middot; &nabla;B</span>. Pure iron (&sigma; &approx; 218 A&middot;m<sup>2</sup>/kg) requires a field gradient of <span class="formula">&nabla;B &gt; g / &sigma; &approx; 45 mT/m</span> merely to lift its own weight; below that line, magnetic material is net ballast. Room-scale gradient hardware (MRI body gradients, ~40&ndash;80 mT/m) sits right at break-even, dipole gradients decay as 1/r<sup>4</sup>, and homothetic coil scaling attenuates gradients inversely with workspace size.</p>
+    <p>By contrast, high-modulus fibres (Zylon PBO at 5.8 GPa, Dyneema SK78 at 3.5 GPa, carbon nanotube yarn at 1.0&ndash;1.7 GPa) carry kilonewtons per gram-per-metre &mdash; beating remote field gradients by ~6 orders of magnitude in force-per-linear-mass. Accordingly, static weight and macro-propulsion belong on anchored tension networks (building gantries or buoyancy carriers), while magnetic actuation acts as a local tension router, tunable field-strut, or fine-scale prop actuator.</p>
+
+    <h2>2. Actively Stabilised Field-Strut Tensegrity Networks (A7&ndash;A11)</h2>
+    <p>Conventional tensegrity structures pair continuous tension cables with rigid solid compression bars, which account for most of their visible bulk. Passive permanent-magnet repulsion restrained by threads (e.g., US6413138) has fixed stiffness and cannot change shape or overcome Earnshaw instability dynamically.</p>
+
+    <h3>2.1 Field-Strut Nodes &amp; Active Stabilisation (A7)</h3>
+    <ul>
+      <li>A load-bearing tension network comprises nodes interconnected by high-aspect-ratio tension filaments, where at least a subset are <strong>field-strut nodes</strong> housing one or more electromagnet coils (optionally paired with a permanent-magnet core supplying ~80% bias repulsion while coils supply &plusmn;20% active control).</li>
+      <li>Each node is anchored by at least three tension filaments attached at spaced points on its body to constrain both translation and rotation.</li>
+      <li>Pairs or groups of field-strut nodes repel across open gaps containing no solid compression member (<span class="formula">F &approx; 3&mu;<sub>0</sub> m<sub>1</sub> m<sub>2</sub> / (2&pi; r<sup>4</sup>)</span> along the dipole axis).</li>
+      <li><strong>Hessian-eigenvalue stability controller:</strong> Using node position, orientation, or filament-tension sensors, a controller evaluates the Hessian of total potential energy (magnetic plus elastic) at the operating point and adjusts coil currents at a loop rate above the highest relevant mechanical mode (typically 0.1&ndash;10 kHz) to maintain positive-definite equilibrium (all Hessian eigenvalues positive).</li>
+      <li><strong>Real-time stiffness &amp; shape control:</strong> Effective stiffness <span class="formula">k<sub>eff</sub> = &part;F / &part;r</span> is varied during operation (stiffening for load carriage, softening for landing/impact absorption). Target payload displacement or wrench is solved via constrained quadratic programming (QP) subject to: (i) <span class="formula">&tau;<sub>i</sub> &ge; &tau;<sub>min</sub> &gt; 0</span> (preventing unintended slack), (ii) <span class="formula">&tau;<sub>i</sub> &le; &tau;<sub>max</sub></span>, (iii) coil current/power bounds, and (iv) human interface contact pressure &le; 20 kPa.</li>
+      <li><strong>Minimal tiled cell:</strong> Three field-strut node pairs forming a triangular prism cell (9 tension filaments total), tiled into multi-cell lattices whose cell heights translate an attached payload.</li>
+    </ul>
+
+    <h3>2.2 Distributed Filament Actuation &amp; Field-Harvested Power (A8, A9, A10)</h3>
+    <ul>
+      <li><strong>Lorentz tension filaments (A8):</strong> Conductive filaments (CNT yarn, metallised fibre, or metal nanowire composite) carry controlled currents <span class="formula">I</span> inside the field <span class="formula">B</span> produced by nearby field-strut nodes, generating distributed Lorentz actuation forces <span class="formula">F = I &middot; L &times; B</span> across short local hops.</li>
+      <li><strong>Contractile muscle filaments (A9):</strong> Coiled or twisted CNT/polymer yarns contract when Joule-heated by filament current, allowing independent control of both the tension ("string") and repulsion ("strut") sides of each tensegrity cell.</li>
+      <li><strong>Field-harvested node power (A10):</strong> Field-strut nodes include receiving coils and rectifiers that harvest electrical power from an oscillating component superimposed on the actuation field (RFID-like), avoiding conductive power lines through optically sensitive zones while thick remote tethers deliver power only at distant anchors.</li>
+    </ul>
+
+    <h3>2.3 Smart Reconfigurable Latching Nodes &amp; Zero-Spike Handover (A11)</h3>
+    <ul>
+      <li>Nodes incorporate complementary interlocking geometry (keyed faces/hooks), controllable latches (electromagnetic, electro-permanent, electroadhesive, or mechanical), and local sensing/compute so the network can re-mesh ahead of a moving payload and release behind it.</li>
+      <li><strong>Zero-spike load handover protocol:</strong> (1) latch the incoming path at near-zero tension, (2) ramp tension smoothly up in the new path while ramping it down in the old path, and (3) unlatch the old path only once its tension drops below a defined threshold.</li>
+    </ul>
+
+    <h2>3. Multi-Tier Web Topologies &amp; Distributed Surface Attachments</h2>
+    <ul>
+      <li><strong>Circular (radial) vs square-grid canopy webs:</strong> Two primary overhead canopy geometries are disclosed: (a) a <em>circular / radial orb-web</em> of concentric rings and spokes providing uniform azimuthal weight distribution under omnidirectional lateral loads, and (b) a <em>Cartesian square-grid web</em> of orthogonal X&ndash;Z filaments simplifying modular tiling over rectangular rooms, stages, or architectural bays.</li>
+      <li><strong>Drop filaments from every magnetic node with intermediate drop nodes:</strong> Rather than hanging a payload from a single central hub, drop filaments descend from every magnetic node in the canopy web and are studded with multiple intermediate magnetic/steering nodes along each descending line for distributed tension routing throughout the vertical column.</li>
+      <li><strong>Whole-surface attachment:</strong> Drop filaments terminate across all parts of the target object or human body facing the web nodes (crown, upper flanks, and equatorial rim of an object; shoulders, chest/back, outstretched arms/wrists, waist/hips, thighs, and ankles of a flyer), preventing single-point pinching and visible upward "marionette tug".</li>
+      <li><strong>Bilateral (roof + deck) anchor cages for light objects:</strong> Static QP workspace analysis shows that an all-overhead anchor cage with a positive pre-tension floor (&ge; 5 N) collapses to 0% wrench-feasible workspace for a 2 kg stage prop because minimum upward pull exceeds object weight; adding recessed counter-pull anchors in the floor/deck restores WFW to 100%.</li>
+    </ul>
+
+    <h2>4. Wearable End-Effector: Tension-Migration Flight Suit (A12)</h2>
+    <p>To support a human flyer without visible harness hardware, clothing distortion, or localised pinch points, a five-layer wearable CDPR end-effector is disclosed:</p>
+    <ol>
+      <li><strong>Structural textile:</strong> High-strength UHMWPE (sailcloth-grade) base weave forming a distributed passive load shell.</li>
+      <li><strong>Tension bus rails:</strong> Low-profile webbing rails running along the spine, pelvis, and limbs where invisible strand sheaves terminate rather than attaching to single eyelets.</li>
+      <li><strong>Electroadhesive clutch patches:</strong> Flexible electrode pairs coupling the tension bus rails locally to the suit (published capability: ~100 N shear hold per 1.5 g patch, &lt; 30 ms switching, ~0.6 mW hold power; 36 patches at 2&times; redundancy for a 90 kg / 1,765 N dynamic load total ~54 g). Control software engages and releases patches to <strong>migrate the effective attachment point across the body in milliseconds</strong> &mdash; faster than human cutaneous tug perception (~100 ms) &mdash; maintaining skin pressure &le; 20 kPa with no visible fabric bunching.</li>
+      <li><strong>Switchable laminar-jamming panels:</strong> Vacuum or electrostatic layer-jamming laminates along the spine, torso, and thighs that stay fabric-soft for walking and rigidify on demand into a concealed internal airframe during flight poses.</li>
+      <li><strong>IMU + real-time tension allocator:</strong> A ~100 Hz controller solves the desired 6-DOF body wrench via non-negative constrained least-squares / QP over the active strands (<span class="formula">&tau;<sub>i</sub> &ge; &tau;<sub>min</sub> &gt; 0</span>).</li>
+    </ol>
+
+    <h2>5. Continuous Roll Without Tangling (A16)</h2>
+    <p>A body tethered around its perimeter that executes continuous rolls winds fixed tethers like a spool; because cables only pull, only upward-facing strands carry load at any instant. Two anti-tangling solutions are disclosed:</p>
+    <ol>
+      <li><strong>Dynamic clutch detach/reattach switching (A16a):</strong> As the body rotates, unloaded downward-facing strands detach via electroadhesive or electro-permanent clutches on the tension-migration suit and re-latch on the newly upward-facing hemisphere via the zero-spike handover protocol (Section 2.3).</li>
+      <li><strong>Dirac belt-trick / SO(3) anti-twister multi-tether routing (A16b):</strong> Exploiting the topological identity that a 720&deg; rotation in SO(3) is homotopic to the identity (the Dirac belt trick / plate trick), multiple tethers connected to a rolling suspended body or person are routed through coordinated sweep paths around the body envelope (driven by perimeter winch/drone carriers or travelling ring guides) so that continuous unidirectional rolls unwind twist every two revolutions without disconnecting load-bearing lines.</li>
+    </ol>
+
+    <h2>6. Optical Invisibility Engineering &amp; Altitude-Tiered Tether Budget (A1, A15)</h2>
+    <ul>
+      <li><strong>Absorbing vs transparent wide-bandgap sub-wavelength fibres:</strong> For light-absorbing fibres (e.g., black CNT), aggregate sightline opacity scales with total material volume, so thinning strands at fixed load cross-section leaves a dark veil (optical depth ~2 across 0.3 m at 800 N human load). For wide-bandgap transparent fibres (e.g., boron nitride nanotubes, BNNT, ~5 eV bandgap), Rayleigh scatter drops as d<sup>2</sup> at fixed total cross-section, so thinner un-bundled strands become sharply more invisible.</li>
+      <li><strong>Sparse un-bundled sheaf rule:</strong> A solid transparent bundle glints like fishing line. Strands are kept un-bundled and spaced &gt; &lambda; using low-profile spacer nodes to counter van der Waals clumping, keeping each strand below the ~0.5 arcsec line-detection limit and aggregate optical depth &lt; 1% (~9 nm BNNT or wider anchor dispersion for full human flight; ~1 N telekinesis loads pass easily with either CNT or BNNT).</li>
+      <li><strong>Macro-strand stage/arena regime (&ge; 3&ndash;10 m viewing distance):</strong> Matte anti-glint 120 &mu;m Zylon/Dyneema strands subtend ~2.5 arcsec at 10 m; a human-rated performer rig (1.5 kN working load, 10:1 safety factor &rarr; 15 kN break) uses ~230 strands (~4 g/m), where 230-strand redundancy also delivers graceful degradation.</li>
+      <li><strong>Altitude-tiered invisibility budget (high-altitude drag solution):</strong> Over a 200&ndash;300 m aerial tether run, wind drag on a splayed 230-strand bundle (~28 mm cumulative frontal width/m) reaches ~500&ndash;640 N at 10 m/s. Running a single low-drag jacketed ~2 mm line for the high-altitude run cuts drag &gt;10&times; to ~43&ndash;44 N (while remaining unresolvable from &gt;100 m distance), fanning out via an intermediate spreader ring into the invisible multi-strand web only for the final 20&ndash;30 m where observer sightlines land.</li>
+    </ul>
+
+    <h2>7. Hybrid Blimp-Drone Sky-Crane &amp; Three-Timescale Cascade Control (A2)</h2>
+    <ul>
+      <li><strong>Hybrid aerial carrier:</strong> Twin or multi-blimp streamlined buoyancy hulls carry 100% of the static payload weight silently with zero hover thrust; smaller electric propulsion units and perimeter side steering/winch drones counter wind gusts, supply lateral vectors, and spool suspension lines (~10&times; less thrust and dramatically lower noise than pure heavy-lift hover drones).</li>
+      <li><strong>Three-timescale cascade control:</strong>
+        <ol>
+          <li><em>Slow loop (0.01&ndash;0.1 Hz):</em> Blimp/aerostat thrust holds coarse station against mean wind and damps the ~35 s pendulum mode of a 300 m tether via crane anti-sway input shaping.</li>
+          <li><em>Mid loop (0.1&ndash;5 Hz):</em> Active-heave-compensated (AHC) winches and side drones decouple platform heave/sway and damp tether bounce (~0.68 Hz on a 300 m Zylon run, ~0.97 m static stretch).</li>
+          <li><em>Fast loop (5&ndash;30 Hz):</em> Wearable suit clutch migration and local magnetic nodes handle body-scale attitude and smooth force transitions.</li>
+        </ol>
+      </li>
+    </ul>
+
+    <h3>Quantitative CDPR Static-Equilibrium Benchmarks</h3>
+    <p>Generated via convex QP over the feasible tension polytope (static-equilibrium residual &lt; 10<sup>&minus;6</sup> &times; load):</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Scenario</th>
+          <th>Volume / Payload</th>
+          <th>WFW</th>
+          <th>Peak Cable Tension</th>
+          <th>Winch Power / Cable</th>
+          <th>Invisible Bundle / Cable</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Mk.1 Bench TK</strong></td>
+          <td>0.6 m cube, 20 g</td>
+          <td>100%</td>
+          <td>17.6 N</td>
+          <td>5 W</td>
+          <td>1 &times; 120 &mu;m strand</td>
+        </tr>
+        <tr>
+          <td><strong>Mk.2 Stage TK</strong></td>
+          <td>10&times;8&times;6 m (roof + deck), 2 kg</td>
+          <td>100%</td>
+          <td>373 N</td>
+          <td>1.1 kW</td>
+          <td>18 strands (0.3 g/m)</td>
+        </tr>
+        <tr>
+          <td><strong>Mk.4 Arena Flight</strong></td>
+          <td>40&times;40&times;25 m, 90 kg</td>
+          <td>31% (central volume)</td>
+          <td>1,582 N</td>
+          <td>6.3 kW</td>
+          <td>242 strands (4.2 g/m)</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><strong>Blimp sky-crane wind sizing (95 kg payload, 2 h endurance):</strong> Design wind speed governs envelope size via cubic drag-power-battery compounding &mdash; 5 m/s: 183 m<sup>3</sup> (0.22 kW); <strong>10 m/s: 209 m<sup>3</sup> (15.3 &times; 5.1 m, 1.9 kW &mdash; practical sweet spot)</strong>; 15 m/s: 331 m<sup>3</sup> (8.7 kW, 96 kg battery).</p>
+
+    <h2>8. Safety Architecture &amp; Extended Speculative Embodiments</h2>
+    <h3>8.1 Fail-Slack &amp; Layered Fall-Arrest Safety</h3>
+    <ul>
+      <li><strong>Remote energy isolation &amp; fail-slack:</strong> High-energy sources remain at distant anchors; on fault or power loss, field-strut currents ramp down smoothly while redundant load paths share tension and per-strand tension limits prevent laceration.</li>
+      <li><strong>Layered human fall-arrest:</strong> Uncommanded rapid descent automatically deploys stage-1 harness-integrated inflatable helium bladders to arrest the initial drop, followed by stage-2 emergency canopy deployment if descent continues.</li>
+      <li><strong>Zero-residue / recovery variants:</strong> Biodegradable filaments, human-imperceptible tracer markers (UV/IR/THz), and autonomous workspace clearance sweeps (as disclosed in GB2608442.6).</li>
+    </ul>
+
+    <h3>8.2 Extended / Long-Horizon Embodiments (Defensive Disclosure)</h3>
+    <ul>
+      <li><strong>Steerable diamagnetic levitation room (A3):</strong> Wall coil arrays shaping a ~1,400 T<sup>2</sup>/m diamagnetic levitation sweet spot that tracks a human occupant while steering local field direction to cancel magnetic vestibular vertigo.</li>
+      <li><strong>Sub-200 nm utility-fog lattice (A4) &amp; Fog + BCI/GVS sensory closure (A5):</strong> Sub-wavelength micro/nano-robotic foglets assembling a load-bearing transparent lattice on demand, optionally coupled with brain-computer interface (BCI) or galvanic vestibular stimulation (GVS) to align vestibular and tactile cues with flight motion.</li>
+      <li><strong>Flux-pinned superconducting anchor nodes (A14):</strong> Quantum-locked superconductor nodes pinned above magnetic anchor arrays for passive Earnshaw-exempt stability at remote structural anchors away from humans.</li>
+      <li><strong>Hybrid perception attraction (A13):</strong> Vertical wind tunnel combined with VR visuals and GVS for multisensory free-flight perception using present-day hardware.</li>
+    </ul>
+
+    <h2>9. Related Literature &amp; Prior Art Context</h2>
+    <ul>
+      <li>N. Pugno, <em>"High strength over density ratio invisible cables"</em>, arXiv:cond-mat/0601370 (2006) / <em>Microsyst. Technol.</em> 15:175&ndash;180 (2009).</li>
+      <li>T. Bruckmann &amp; A. Pott, <em>Cable-Driven Parallel Robots</em> (Springer); Gouttefarde, Merlet &amp; Daney (ICRA 2007); Trautwein et al., <em>ASME J. Mech. Robot.</em> 17:010908 (2024); MPI CableRobot simulator.</li>
+      <li>Dokoupil US6413138 (1997); Adams US3586413 (1971); Ito US4425112; Foy US6343824; H. Schaub, Tethered Coulomb Structures (CU Boulder, 2008&ndash;2015).</li>
+      <li>S. Diller et al., <em>"A lightweight, low-power electroadhesive clutch and spring for exoskeleton actuation"</em>, IEEE ICRA 2016; Hinchet &amp; Shea (2020); laminar jamming reviews (<em>Actuators</em> 2024).</li>
+      <li>Earlier disclosure by the same author/organisation: UK application GB2608442.6 (filed 12 April 2026, Parker Commons Ltd) and public web publication at https://hobmanindustries.com/.</li>
+    </ul>
+
+    <footer>
+      Published as open defensive prior art (v1.0) by Jonathan Hobman / Hobman Industries (Parker Commons Ltd), 15 December 2026. Licensed under CC BY 4.0.
+    </footer>
+  </main>
+</body>
+</html>
