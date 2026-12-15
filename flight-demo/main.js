@@ -218,6 +218,8 @@ const player = {
 };
 const avatar = new THREE.Group();
 const flightRig = new THREE.Group();
+flightRig.rotation.order = 'ZXY';
+const panReverse = { time: 0, roll: 0 };
 const limbs = {};
 const suspensionAnchors = {};
 const suspensionSwing = V();
@@ -881,19 +883,38 @@ function update(dt, now) {
   avatar.position.copy(player.pos).add(suspensionSwing);
   avatar.rotation.y = player.yaw;
   const horizontalSpeed = Math.hypot(player.vel.x, player.vel.z);
+  const forwardSpeed = player.vel.dot(flatForward());
+  const lateralSpeed = player.vel.dot(right());
   const flightAmount = clamp(horizontalSpeed / 18 + Math.max(0, player.vel.y) / 30, 0, 1);
   const poseResponse = 1 - Math.pow(0.002, dt);
   const hero = experience.style === 'hero';
+  const reversingPan = !hero && forwardSpeed < -0.8 && -forwardSpeed > Math.abs(lateralSpeed) * 0.45;
+  const reverseAmount = reversingPan ? clamp(-forwardSpeed / 10, 0, 1) : 0;
+  if (reversingPan) {
+    panReverse.time += dt;
+  } else {
+    panReverse.time = 0;
+  }
+  // Peter Pan reverse: lean back face-up head-first (~0.65s), then barrel-roll onto belly (face-down) still heading backward.
+  const rollProgress = reversingPan ? clamp((panReverse.time - 0.65) / 0.75, 0, 1) : 0;
+  const smoothRoll = rollProgress * rollProgress * (3 - 2 * rollProgress);
+  panReverse.roll = lerp(panReverse.roll, smoothRoll * Math.PI, 1 - Math.pow(0.0005, dt));
+  const faceUpFactor = reverseAmount * (1 - smoothRoll);
+
   const travelPitch = Math.atan2(player.vel.y, Math.max(0.1, horizontalSpeed));
-  flightRig.rotation.x = lerp(flightRig.rotation.x, lerp(0.10, Math.PI / 2 - travelPitch, flightAmount), poseResponse);
-  flightRig.rotation.z = lerp(flightRig.rotation.z, clamp(-player.vel.dot(right()) / 30, -0.5, 0.5), poseResponse);
-  limbs.leftArm.rotation.z = lerp(limbs.leftArm.rotation.z, hero ? -0.12 : -1.35, poseResponse);
-  limbs.rightArm.rotation.z = lerp(limbs.rightArm.rotation.z, hero ? 0.12 : 1.35, poseResponse);
-  limbs.leftArm.rotation.x = lerp(limbs.leftArm.rotation.x, hero ? -Math.PI * flightAmount : -0.28, poseResponse);
-  limbs.rightArm.rotation.x = lerp(limbs.rightArm.rotation.x, player.grabbed ? -1.8 : (hero ? -Math.PI * flightAmount : -0.28), poseResponse);
+  const targetPitchX = reversingPan
+    ? lerp(0.10, -Math.PI / 2 + travelPitch, Math.max(reverseAmount, flightAmount))
+    : lerp(0.10, Math.PI / 2 - travelPitch, flightAmount);
+  flightRig.rotation.x = lerp(flightRig.rotation.x, targetPitchX, poseResponse);
+  flightRig.rotation.y = panReverse.roll;
+  flightRig.rotation.z = lerp(flightRig.rotation.z, clamp(lateralSpeed / 30, -0.5, 0.5), poseResponse);
+  limbs.leftArm.rotation.z = lerp(limbs.leftArm.rotation.z, hero ? -0.12 : lerp(-1.35, -1.48, faceUpFactor), poseResponse);
+  limbs.rightArm.rotation.z = lerp(limbs.rightArm.rotation.z, hero ? 0.12 : lerp(1.35, 1.48, faceUpFactor), poseResponse);
+  limbs.leftArm.rotation.x = lerp(limbs.leftArm.rotation.x, hero ? -Math.PI * flightAmount : lerp(-0.28, 0.22, faceUpFactor), poseResponse);
+  limbs.rightArm.rotation.x = lerp(limbs.rightArm.rotation.x, player.grabbed ? -1.8 : (hero ? -Math.PI * flightAmount : lerp(-0.28, 0.22, faceUpFactor)), poseResponse);
   const stride = Math.sin(now / 260) * 0.12 * flightAmount;
-  limbs.leftLeg.rotation.x = lerp(limbs.leftLeg.rotation.x, (hero ? 0.06 : 0.32) + stride, poseResponse);
-  limbs.rightLeg.rotation.x = lerp(limbs.rightLeg.rotation.x, (hero ? 0.04 : 0.16) - stride, poseResponse);
+  limbs.leftLeg.rotation.x = lerp(limbs.leftLeg.rotation.x, (hero ? 0.06 : lerp(0.32, -0.18, faceUpFactor)) + stride, poseResponse);
+  limbs.rightLeg.rotation.x = lerp(limbs.rightLeg.rotation.x, (hero ? 0.04 : lerp(0.16, -0.10, faceUpFactor)) - stride, poseResponse);
   limbs.leftLeg.rotation.z = lerp(limbs.leftLeg.rotation.z, 0.18, poseResponse);
   limbs.rightLeg.rotation.z = lerp(limbs.rightLeg.rotation.z, -0.18, poseResponse);
 
@@ -1097,6 +1118,7 @@ function update(dt, now) {
     player.pos.set(0, 5.5, -14); player.vel.set(0, 0, 0);
     player.yaw = 0.12; player.pitch = -0.18; player.field = 1;
     player.grabDistance = 7; suspensionSwing.set(0, 0, 0);
+    panReverse.time = 0; panReverse.roll = 0;
     safetySystem.helium = safetySystem.chute = 0; safetySystem.phase = 'stowed';
     player.grabbed = null;
     player.fieldAnchors = [];
@@ -1153,7 +1175,7 @@ function loop(now) {
 requestAnimationFrame(loop);
 
 window.__hobmanDemo = {
-  experience, motion, seed, renderer, flightRig, limbs, keys, pressed, update, syncExperience, diagnostics,
+  experience, motion, seed, renderer, flightRig, panReverse, limbs, keys, pressed, update, syncExperience, diagnostics,
   step(seconds = 1, hz = 60) {
     for (let i = 0; i < Math.round(seconds * hz); i++) { diagnostics.time += 1 / hz; update(1 / hz, diagnostics.time * 1000); }
     renderer.render(scene, camera);
