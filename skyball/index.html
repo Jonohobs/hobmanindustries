@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Drone Dodgeball · Tetherball Zero</title><link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles.css?v=2">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
 </head>
 <body>
@@ -58,7 +58,50 @@
   </footer>
 
   <div id="touchControls"><div class="stick-wrap"><div id="stick" aria-label="Drag left/right to fly; up/down changes altitude"><span id="knob"></span></div><span id="stickLabel">FLY / ALTITUDE</span></div><div class="touch-buttons"><button id="touchDepth" aria-label="Switch flight stick to forward and backward movement" aria-pressed="false">Use depth ↕</button><button id="touchThrow" aria-label="Hold to focus and catch; release a held ball to throw" aria-pressed="false">HOLD TO FOCUS</button></div></div>
+  <div id="landscapePrompt" role="dialog" aria-modal="true" aria-labelledby="landscapeTitle">
+    <div class="landscape-card">
+      <div class="landscape-icon" aria-hidden="true">⟳</div>
+      <h2 id="landscapeTitle">Rotate for landscape flight</h2>
+      <p id="landscapeHint">Wider arena view and twin-thumb flight controls work best in landscape.</p>
+      <div class="landscape-actions">
+        <button id="enterLandscape" class="primary" type="button">Switch to landscape</button>
+        <button id="dismissLandscape" class="secondary" type="button">Continue in portrait</button>
+      </div>
+    </div>
+  </div>
   <div id="fatal" role="alert" hidden></div>
+  <script>
+    (function () {
+      const promptEl = document.getElementById('landscapePrompt');
+      const hintEl = document.getElementById('landscapeHint');
+      const enterBtn = document.getElementById('enterLandscape');
+      const dismissBtn = document.getElementById('dismissLandscape');
+      if (!promptEl) return;
+      async function tryLockLandscape() {
+        try {
+          if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+            await document.documentElement.requestFullscreen();
+          }
+          if (screen.orientation && screen.orientation.lock) {
+            await screen.orientation.lock('landscape');
+            promptEl.classList.add('dismissed');
+            return true;
+          }
+        } catch (_) {}
+        return false;
+      }
+      enterBtn.addEventListener('click', async () => {
+        const locked = await tryLockLandscape();
+        if (!locked && window.innerHeight > window.innerWidth) {
+          hintEl.textContent = 'Turn your phone sideways — your browser uses hardware rotation.';
+        }
+      });
+      dismissBtn.addEventListener('click', () => promptEl.classList.add('dismissed'));
+      if (matchMedia('(pointer: coarse)').matches && screen.orientation && screen.orientation.lock) {
+        screen.orientation.lock('landscape').catch(() => {});
+      }
+    })();
+  </script>
   <script type="module" src="./main.js"></script>
 </body>
 </html>

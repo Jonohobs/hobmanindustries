@@ -902,19 +902,22 @@ function update(dt, now) {
   const faceUpFactor = reverseAmount * (1 - smoothRoll);
 
   const travelPitch = Math.atan2(player.vel.y, Math.max(0.1, horizontalSpeed));
-  const targetPitchX = reversingPan
-    ? lerp(0.10, -Math.PI / 2 + travelPitch, Math.max(reverseAmount, flightAmount))
-    : lerp(0.10, Math.PI / 2 - travelPitch, flightAmount);
+  const panForwardPitchX = clamp(-0.10 - 0.24 * flightAmount - travelPitch * 0.22, -0.58, 0.08);
+  const targetPitchX = hero
+    ? lerp(0.10, Math.PI / 2 - travelPitch, flightAmount)
+    : (reversingPan
+      ? lerp(-0.10, -Math.PI / 2 + travelPitch, Math.max(reverseAmount, flightAmount))
+      : panForwardPitchX);
   flightRig.rotation.x = lerp(flightRig.rotation.x, targetPitchX, poseResponse);
   flightRig.rotation.y = panReverse.roll;
   flightRig.rotation.z = lerp(flightRig.rotation.z, clamp(lateralSpeed / 30, -0.5, 0.5), poseResponse);
-  limbs.leftArm.rotation.z = lerp(limbs.leftArm.rotation.z, hero ? -0.12 : lerp(-1.35, -1.48, faceUpFactor), poseResponse);
-  limbs.rightArm.rotation.z = lerp(limbs.rightArm.rotation.z, hero ? 0.12 : lerp(1.35, 1.48, faceUpFactor), poseResponse);
-  limbs.leftArm.rotation.x = lerp(limbs.leftArm.rotation.x, hero ? -Math.PI * flightAmount : lerp(-0.28, 0.22, faceUpFactor), poseResponse);
-  limbs.rightArm.rotation.x = lerp(limbs.rightArm.rotation.x, player.grabbed ? -1.8 : (hero ? -Math.PI * flightAmount : lerp(-0.28, 0.22, faceUpFactor)), poseResponse);
+  limbs.leftArm.rotation.z = lerp(limbs.leftArm.rotation.z, hero ? -0.12 : lerp(-1.15, -1.48, faceUpFactor), poseResponse);
+  limbs.rightArm.rotation.z = lerp(limbs.rightArm.rotation.z, hero ? 0.12 : lerp(1.15, 1.48, faceUpFactor), poseResponse);
+  limbs.leftArm.rotation.x = lerp(limbs.leftArm.rotation.x, hero ? -Math.PI * flightAmount : lerp(-0.15, 0.22, faceUpFactor), poseResponse);
+  limbs.rightArm.rotation.x = lerp(limbs.rightArm.rotation.x, player.grabbed ? -1.8 : (hero ? -Math.PI * flightAmount : lerp(-0.15, 0.22, faceUpFactor)), poseResponse);
   const stride = Math.sin(now / 260) * 0.12 * flightAmount;
-  limbs.leftLeg.rotation.x = lerp(limbs.leftLeg.rotation.x, (hero ? 0.06 : lerp(0.32, -0.18, faceUpFactor)) + stride, poseResponse);
-  limbs.rightLeg.rotation.x = lerp(limbs.rightLeg.rotation.x, (hero ? 0.04 : lerp(0.16, -0.10, faceUpFactor)) - stride, poseResponse);
+  limbs.leftLeg.rotation.x = lerp(limbs.leftLeg.rotation.x, (hero ? 0.06 : lerp(0.24, -0.18, faceUpFactor)) + stride, poseResponse);
+  limbs.rightLeg.rotation.x = lerp(limbs.rightLeg.rotation.x, (hero ? 0.04 : lerp(-0.10, -0.10, faceUpFactor)) - stride, poseResponse);
   limbs.leftLeg.rotation.z = lerp(limbs.leftLeg.rotation.z, 0.18, poseResponse);
   limbs.rightLeg.rotation.z = lerp(limbs.rightLeg.rotation.z, -0.18, poseResponse);
 

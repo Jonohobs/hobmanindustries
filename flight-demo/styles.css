@@ -180,3 +180,30 @@ html, body {
   .touch-actions { width: 142px; }
   .touch-actions button { min-height: 36px; }
 }
+
+#landscapePrompt { display: none; }
+@media (pointer: coarse) and (orientation: portrait) {
+  #landscapePrompt:not(.dismissed) {
+    position: fixed; inset: 0; z-index: 30;
+    display: flex; align-items: center; justify-content: center; padding: 24px;
+    background: rgba(7, 16, 25, 0.92); backdrop-filter: blur(12px);
+  }
+  .landscape-card {
+    max-width: 320px; text-align: center; padding: 24px 20px; border-radius: 16px;
+    border: 1px solid rgba(126, 184, 255, 0.35); background: rgba(11, 26, 44, 0.96);
+    color: #dff2ff; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+  }
+  .landscape-icon { font-size: 32px; color: #7ef0ff; margin-bottom: 10px; }
+  .landscape-card h2 { font: 700 18px/1.25 Orbitron, Rajdhani, sans-serif; margin: 0 0 8px; letter-spacing: .06em; }
+  .landscape-card p { font-size: 14px; line-height: 1.5; color: #9ec0dc; margin: 0 0 18px; }
+  .landscape-actions { display: flex; flex-direction: column; gap: 10px; }
+  .landscape-primary {
+    border: 1px solid #8fe9ff; border-radius: 10px; padding: 13px 16px;
+    background: linear-gradient(120deg, #1b5679, #24789c); color: #eefaff;
+    font: 700 13px/1 Orbitron, Rajdhani, sans-serif; letter-spacing: .08em; cursor: pointer;
+  }
+  .landscape-secondary {
+    border: 1px solid rgba(126, 184, 255, 0.25); border-radius: 10px; padding: 11px 14px;
+    background: transparent; color: #9ec0dc; font: 600 13px/1 Rajdhani, sans-serif; cursor: pointer;
+  }
+}

@@ -350,13 +350,13 @@
   </section>
   <section class="sim-section" id="sim">
     <h2>Inside the proposed mechanism</h2>
-    <p class="sim-sub">The invisible pulley &mdash; a pre-tensioned filament network whose magnetically loaded nodes are pulled by an external field gradient, redistributing tension to lift a payload without visible contact.</p>
+    <p class="sim-sub">The invisible pulley &mdash; a pre-tensioned filament web suspended from an overhead carrier blimp, whose magnetic nodes (across the canopy and along every drop filament) redistribute tension across the entire surface of a payload without visible contact.</p>
     <div class="sim-wrap">
       <canvas id="sim-canvas"></canvas>
       <div class="sim-legend">
         <div><span class="dot" style="background:#7ef0ff"></span>Filament tension</div>
         <div><span class="dot" style="background:#ff7edb"></span>Magnetic node</div>
-        <div><span class="dot" style="background:#ffb45a"></span>Field emitter</div>
+        <div><span class="dot" style="background:#7dffcf"></span>Carrier blimp</div>
       </div>
       <div class="sim-hint">drag to orbit</div>
       <div class="sim-controls">
@@ -1002,23 +1002,23 @@ if (canvas) {
   scene.fog = new THREE.FogExp2(0x06090f, 0.018);
 
   const camera = new THREE.PerspectiveCamera(48, 1.6, 0.1, 200);
-  camera.position.set(0, 2.5, 17);
+  camera.position.set(0, 3.0, 19.5);
 
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
-  controls.minDistance = 9;
-  controls.maxDistance = 34;
+  controls.minDistance = 10;
+  controls.maxDistance = 38;
   controls.maxPolarAngle = Math.PI * 0.95;
-  controls.target.set(0, 0.5, 0);
+  controls.target.set(0, 1.6, 0);
   controls.autoRotate = true;
-  controls.autoRotateSpeed = 0.45;
+  controls.autoRotateSpeed = 0.42;
   controls.addEventListener('start', () => { controls.autoRotate = false; });
 
   // Lighting
-  scene.add(new THREE.AmbientLight(0x3a4a6a, 1.3));
-  const key = new THREE.DirectionalLight(0x88aaff, 1.7); key.position.set(6, 12, 8); scene.add(key);
-  const rim = new THREE.DirectionalLight(0x4466aa, 0.7); rim.position.set(-8, 3, -7); scene.add(rim);
+  scene.add(new THREE.AmbientLight(0x3a4a6a, 1.35));
+  const key = new THREE.DirectionalLight(0x88aaff, 1.75); key.position.set(6, 14, 9); scene.add(key);
+  const rim = new THREE.DirectionalLight(0x4466aa, 0.8); rim.position.set(-8, 4, -7); scene.add(rim);
 
   // Ground reference ring
   const groundRing = new THREE.Mesh(
@@ -1027,9 +1027,43 @@ if (canvas) {
   );
   groundRing.rotation.x = -Math.PI / 2; groundRing.position.y = -4.2; scene.add(groundRing);
 
-  // --- Network: radial "orb-web" canopy, outer ring anchored ---
-  const SPOKES = 18, RINGS = 6, yTop = 4.5;
-  const radiusAt = r => 1.0 + (6.0 - 1.0) * (r / (RINGS - 1));
+  // --- Overhead carrier blimp (suspends the canopy web and drives magnetic steering) ---
+  const blimp = new THREE.Group();
+  const hullMat = new THREE.MeshStandardMaterial({
+    color: 0x264666, roughness: 0.55, metalness: 0.38, emissive: 0x0f243b, emissiveIntensity: 0.65
+  });
+  const hull = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18).scale(3.6, 1.15, 1.15), hullMat);
+  blimp.add(hull);
+  const hullWire = new THREE.Mesh(
+    new THREE.SphereGeometry(1.006, 20, 12).scale(3.6, 1.15, 1.15),
+    new THREE.MeshBasicMaterial({ color: 0x7eb8ff, wireframe: true, transparent: true, opacity: 0.14 })
+  );
+  blimp.add(hullWire);
+  const finMat = new THREE.MeshStandardMaterial({ color: 0x335d88, roughness: 0.65, metalness: 0.3 });
+  for (const [ry, rz] of [[0.95, 0], [-0.95, 0], [0, 0.95], [0, -0.95]]) {
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.09, 0.85), finMat);
+    fin.position.set(-3.15, ry, rz);
+    fin.rotation.x = rz !== 0 ? Math.PI / 2 : 0;
+    blimp.add(fin);
+  }
+  const gondola = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.45, 0.62), finMat);
+  gondola.position.y = -1.28;
+  blimp.add(gondola);
+  const navLight = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), new THREE.MeshBasicMaterial({ color: 0x7dffcf }));
+  navLight.position.set(3.58, 0, 0);
+  blimp.add(navLight);
+  const blimpGlow = new THREE.PointLight(0x7ef0ff, 1.8, 22, 2);
+  blimpGlow.position.set(0, -1.5, 0);
+  blimp.add(blimpGlow);
+  const yTop = 4.2;
+  const blimpBaseY = yTop + 3.2;
+  blimp.position.set(0, blimpBaseY, 0);
+  scene.add(blimp);
+
+  // --- Network: radial "orb-web" canopy suspended from the blimp + drop filaments from EVERY magnetic node ---
+  const SPOKES = 12, RINGS = 4; // r = 0,1,2 are magnetic canopy rings; r = 3 is outer rim suspended from blimp
+  const DROP_INTERMEDIATE = 3;  // magnetic nodes spaced along every drop string down to the object
+  const radiusAt = r => 1.2 + (5.6 - 1.2) * (r / (RINGS - 1));
 
   const nodes = [];
   const idx = (s, r) => (s % SPOKES) * RINGS + r;
@@ -1042,65 +1076,127 @@ if (canvas) {
       nodes.push({
         pos: p.clone(), prev: p.clone(), anchor: p.clone(),
         invMass: pinned ? 0 : 1, pinned,
-        magnetic: (r >= 2 && r <= 4)
+        magnetic: !pinned,
+        webRim: pinned,
+        spoke: s, ring: r
       });
     }
   }
-  // Heavy payload node, hangs below the hub
-  const payload = { pos: new THREE.Vector3(0, -1.6, 0), prev: new THREE.Vector3(0, -1.6, 0), anchor: null, invMass: 0.22, pinned: false, magnetic: false };
+
+  // Heavy payload body center; strings attach across its surface rather than pinching to one spot
+  const payload = { pos: new THREE.Vector3(0, -1.5, 0), prev: new THREE.Vector3(0, -1.5, 0), anchor: null, invMass: 0.16, pinned: false, magnetic: false };
   const PAYLOAD = nodes.length; nodes.push(payload);
 
-  // --- Constraints (distance constraints; rest length 0.97x => pre-tension) ---
+  // Compute distributed surface attachments facing each canopy magnetic node (orb vs human)
+  const ORB_RADIUS = 0.85;
+  function orbSurfaceOffset(angle, ring) {
+    const elev = ring === 0 ? 1.10 : (ring === 1 ? 0.56 : 0.08);
+    const rr = Math.cos(elev) * ORB_RADIUS;
+    return new THREE.Vector3(Math.cos(angle) * rr, Math.sin(elev) * ORB_RADIUS, Math.sin(angle) * rr);
+  }
+  function humanSurfaceOffset(angle, ring) {
+    const cx = Math.cos(angle), sz = Math.sin(angle);
+    if (ring === 0) {
+      // Head, shoulders, upper chest/back
+      return new THREE.Vector3(cx * 0.34, 0.50 + 0.32 * (0.5 + 0.5 * Math.cos(angle * 2)), sz * 0.24);
+    }
+    if (ring === 1) {
+      // Outstretched arms/elbows on left/right, mid-torso front/back
+      const armReach = Math.abs(cx);
+      return new THREE.Vector3(cx * (0.28 + 0.52 * armReach), 0.12 + 0.24 * armReach, sz * 0.26);
+    }
+    // Outer ring: wrists/hands, hips, thighs, lower legs facing outward toward the web
+    const side = Math.abs(cx);
+    return new THREE.Vector3(cx * (0.22 + 0.34 * side), -0.82 + 0.62 * side, sz * 0.22);
+  }
+
+  // --- Constraints (pre-tensioned web + multi-node drop strings from every magnetic web node) ---
   const constraints = [];
   const addC = (ia, ib, factor = 0.97) => {
-    constraints.push({ a: ia, b: ib, rest: nodes[ia].pos.distanceTo(nodes[ib].pos) * factor });
+    constraints.push({ a: ia, b: ib, rest: nodes[ia].pos.distanceTo(nodes[ib].pos) * factor, attach: null });
   };
   for (let s = 0; s < SPOKES; s++) {
     for (let r = 0; r < RINGS - 1; r++) addC(idx(s, r), idx(s, r + 1)); // radial spokes
     for (let r = 0; r < RINGS; r++) addC(idx(s, r), idx(s + 1, r));      // circumferential rings
   }
-  // Harness: payload connected to every hub node -> load distributed across SPOKES filaments
-  for (let s = 0; s < SPOKES; s++) addC(idx(s, 0), PAYLOAD, 1.0);
+
+  // Build one drop string from EVERY magnetic node in the web, with magnetic nodes along each drop string
+  const dropAttachments = [];
+  for (let s = 0; s < SPOKES; s++) {
+    const a = (s / SPOKES) * Math.PI * 2;
+    for (let r = 0; r < RINGS - 1; r++) {
+      const topIdx = idx(s, r);
+      const topPos = nodes[topIdx].pos;
+      const orbOff = orbSurfaceOffset(a, r);
+      const humOff = humanSurfaceOffset(a, r);
+      const worldAttach = payload.pos.clone().add(orbOff);
+      const attachInfo = { orbOff, humOff, worldOffset: orbOff.clone(), worldPos: worldAttach.clone(), bottomCon: null };
+      dropAttachments.push(attachInfo);
+
+      let prevIdx = topIdx;
+      for (let k = 1; k <= DROP_INTERMEDIATE; k++) {
+        const frac = k / (DROP_INTERMEDIATE + 1);
+        const p = topPos.clone().lerp(worldAttach, frac);
+        const ni = nodes.length;
+        nodes.push({
+          pos: p.clone(), prev: p.clone(), anchor: null,
+          invMass: 1.1, pinned: false, magnetic: true, dropNode: true
+        });
+        addC(prevIdx, ni, 0.985);
+        prevIdx = ni;
+      }
+      // Final segment connects last drop magnetic node to its distributed attachment point on the object
+      const rest = nodes[prevIdx].pos.distanceTo(worldAttach) * 0.985;
+      const bottomCon = { a: prevIdx, b: PAYLOAD, rest, attach: attachInfo };
+      attachInfo.bottomCon = bottomCon;
+      constraints.push(bottomCon);
+    }
+  }
+
+  // Blimp mooring cables: visual lines connecting blimp underside down to the 12 outer web rim nodes
+  const blimpMoorings = [];
+  for (let s = 0; s < SPOKES; s++) {
+    const a = (s / SPOKES) * Math.PI * 2;
+    blimpMoorings.push({
+      rimIdx: idx(s, RINGS - 1),
+      blimpLocal: new THREE.Vector3(Math.cos(a) * 1.45, -1.18, Math.sin(a) * 0.52)
+    });
+  }
 
   // --- Filament line mesh (coloured by tension) ---
-  const segCount = constraints.length;
-  const linePos = new Float32Array(segCount * 6);
-  const lineCol = new Float32Array(segCount * 6);
+  const totalLines = constraints.length + blimpMoorings.length;
+  const linePos = new Float32Array(totalLines * 6);
+  const lineCol = new Float32Array(totalLines * 6);
   const lineGeo = new THREE.BufferGeometry();
   lineGeo.setAttribute('position', new THREE.BufferAttribute(linePos, 3));
   lineGeo.setAttribute('color', new THREE.BufferAttribute(lineCol, 3));
   const lines = new THREE.LineSegments(lineGeo, new THREE.LineBasicMaterial({
-    vertexColors: true, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false
+    vertexColors: true, transparent: true, opacity: 0.82, blending: THREE.AdditiveBlending, depthWrite: false
   }));
   scene.add(lines);
   const cSlack = new THREE.Color(0x16314f);
   const cTaut = new THREE.Color(0x7ef0ff);
+  const cMooring = new THREE.Color(0x52b8d8);
 
   // --- Node point clouds ---
   const magIndices = [], webIndices = [];
-  for (let i = 0; i < PAYLOAD; i++) (nodes[i].magnetic ? magIndices : webIndices).push(i);
+  for (let i = 0; i < nodes.length; i++) {
+    if (i === PAYLOAD) continue;
+    (nodes[i].magnetic ? magIndices : webIndices).push(i);
+  }
   const magArr = new Float32Array(magIndices.length * 3);
   const webArr = new Float32Array(webIndices.length * 3);
   const magGeo = new THREE.BufferGeometry(); magGeo.setAttribute('position', new THREE.BufferAttribute(magArr, 3));
   const webGeo = new THREE.BufferGeometry(); webGeo.setAttribute('position', new THREE.BufferAttribute(webArr, 3));
-  scene.add(new THREE.Points(magGeo, new THREE.PointsMaterial({ color: 0xff7edb, size: 0.22, sizeAttenuation: true, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false })));
-  scene.add(new THREE.Points(webGeo, new THREE.PointsMaterial({ color: 0x5a86b8, size: 0.1, sizeAttenuation: true, transparent: true, opacity: 0.55, depthWrite: false })));
-
-  // --- Field emitter (external electromagnet) ---
-  const emitter = new THREE.Group();
-  const coilMat = new THREE.MeshStandardMaterial({ color: 0xffd27e, emissive: 0xff9a3c, emissiveIntensity: 1.4, metalness: 0.6, roughness: 0.3 });
-  const coil = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.12, 12, 32), coilMat); emitter.add(coil);
-  const coil2 = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.07, 10, 28), coilMat); coil2.rotation.x = Math.PI / 2; emitter.add(coil2);
-  const eLight = new THREE.PointLight(0xffb45a, 2.2, 24, 2); emitter.add(eLight);
-  emitter.position.set(0, yTop + 2.6, 0);
-  scene.add(emitter);
+  scene.add(new THREE.Points(magGeo, new THREE.PointsMaterial({ color: 0xff7edb, size: 0.21, sizeAttenuation: true, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false })));
+  scene.add(new THREE.Points(webGeo, new THREE.PointsMaterial({ color: 0x5a86b8, size: 0.12, sizeAttenuation: true, transparent: true, opacity: 0.6, depthWrite: false })));
 
   // --- Payload meshes ---
   const orb = new THREE.Mesh(
-    new THREE.IcosahedronGeometry(0.72, 0),
+    new THREE.IcosahedronGeometry(ORB_RADIUS, 1),
     new THREE.MeshPhysicalMaterial({ color: 0x9fe8ff, metalness: 0.1, roughness: 0.06, transmission: 0.6, thickness: 1.2, emissive: 0x2a6a9a, emissiveIntensity: 0.45, clearcoat: 1.0, ior: 1.4 })
   );
-  orb.add(new THREE.LineSegments(new THREE.WireframeGeometry(orb.geometry), new THREE.LineBasicMaterial({ color: 0x7ef0ff, transparent: true, opacity: 0.5 })));
+  orb.add(new THREE.LineSegments(new THREE.WireframeGeometry(orb.geometry), new THREE.LineBasicMaterial({ color: 0x7ef0ff, transparent: true, opacity: 0.45 })));
   scene.add(orb);
 
   function makeHuman() {
@@ -1111,19 +1207,37 @@ if (canvas) {
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 18, 18), skin); head.position.y = 0.72; g.add(head);
     for (const s of [-1, 1]) {
       const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.58, 5, 9), suit);
-      arm.position.set(s * 0.34, 0.34, 0); arm.rotation.z = s * 1.15; g.add(arm);
+      arm.position.set(s * 0.44, 0.34, 0); arm.rotation.z = s * 1.15; g.add(arm);
       const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.66, 5, 9), suit);
-      leg.position.set(s * 0.14, -0.78, 0); leg.rotation.z = s * 0.1; g.add(leg);
+      leg.position.set(s * 0.15, -0.78, 0); leg.rotation.z = s * 0.1; g.add(leg);
     }
-    g.scale.setScalar(0.92); g.visible = false;
+    g.scale.setScalar(0.95); g.visible = false;
     return g;
   }
   const human = makeHuman(); scene.add(human);
 
   // --- State / UI ---
   let mode = 'telekinesis', fieldOn = true, fieldStrength = 0.6;
-  const G = new THREE.Vector3(0, -13, 0);
-  const MAGK = 78;
+  const G = new THREE.Vector3(0, -11.5, 0);
+  const MAGK = 54;
+  const steerFocus = new THREE.Vector3(0, blimpBaseY - 1.2, 0);
+
+  function syncAttachments() {
+    const flying = mode === 'flight';
+    const rot = flying ? human.rotation : orb.rotation;
+    for (let i = 0; i < dropAttachments.length; i++) {
+      const a = dropAttachments[i];
+      a.worldOffset.copy(flying ? a.humOff : a.orbOff).applyEuler(rot);
+      a.worldPos.copy(payload.pos).add(a.worldOffset);
+    }
+  }
+  function recalibrateDropLengths() {
+    syncAttachments();
+    for (let i = 0; i < dropAttachments.length; i++) {
+      const c = dropAttachments[i].bottomCon;
+      c.rest = THREE.MathUtils.clamp(nodes[c.a].pos.distanceTo(dropAttachments[i].worldPos) * 0.98, 0.55, 2.6);
+    }
+  }
 
   document.querySelectorAll('.sim-btn[data-mode]').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('.sim-btn[data-mode]').forEach(x => x.classList.remove('active'));
@@ -1131,6 +1245,7 @@ if (canvas) {
     mode = b.dataset.mode;
     const flying = mode === 'flight';
     orb.visible = !flying; human.visible = flying;
+    recalibrateDropLengths();
   }));
   const powerBtn = document.getElementById('sim-power');
   powerBtn.classList.add('active');
@@ -1143,8 +1258,8 @@ if (canvas) {
   strengthEl.addEventListener('input', () => { fieldStrength = strengthEl.value / 100; });
 
   // --- Physics: Verlet integration + Gauss-Seidel constraint relaxation (PBD) ---
-  const tmp = new THREE.Vector3(), dir = new THREE.Vector3(), vel = new THREE.Vector3(), delta = new THREE.Vector3();
-  const SUBSTEPS = 2, ITER = 14, DAMP = 0.985;
+  const tmp = new THREE.Vector3(), dir = new THREE.Vector3(), vel = new THREE.Vector3(), delta = new THREE.Vector3(), bAnchor = new THREE.Vector3();
+  const SUBSTEPS = 2, ITER = 12, DAMP = 0.984;
 
   function integrate(dt) {
     const dt2 = dt * dt;
@@ -1153,11 +1268,11 @@ if (canvas) {
       if (n.pinned) continue;
       tmp.copy(G);
       if (fieldOn && n.magnetic) {
-        dir.subVectors(emitter.position, n.pos);
+        dir.subVectors(steerFocus, n.pos);
         const dist = dir.length() + 0.001;
         dir.multiplyScalar(1 / dist);
-        // force ~ field gradient: stronger nearer the emitter
-        tmp.addScaledVector(dir, (fieldStrength * MAGK) / (1 + dist * 0.18));
+        const pullScale = n.dropNode ? 0.42 : 1.0;
+        tmp.addScaledVector(dir, (fieldStrength * MAGK * pullScale) / (1 + dist * 0.16));
       }
       vel.subVectors(n.pos, n.prev).multiplyScalar(DAMP);
       n.prev.copy(n.pos);
@@ -1169,27 +1284,44 @@ if (canvas) {
       for (let c = 0; c < constraints.length; c++) {
         const con = constraints[c], A = nodes[con.a], B = nodes[con.b];
         const wsum = A.invMass + B.invMass; if (wsum === 0) continue;
-        delta.subVectors(B.pos, A.pos);
+        if (con.attach) {
+          con.attach.worldPos.copy(B.pos).add(con.attach.worldOffset);
+          delta.subVectors(con.attach.worldPos, A.pos);
+        } else {
+          delta.subVectors(B.pos, A.pos);
+        }
         const d = delta.length() || 1e-6;
         delta.multiplyScalar((d - con.rest) / d);
         A.pos.addScaledVector(delta, A.invMass / wsum);
         B.pos.addScaledVector(delta, -B.invMass / wsum);
       }
-      for (let i = 0; i < PAYLOAD; i++) if (nodes[i].pinned) nodes[i].pos.copy(nodes[i].anchor);
+      for (let i = 0; i < nodes.length; i++) if (nodes[i].pinned) nodes[i].pos.copy(nodes[i].anchor);
     }
   }
 
   function updateVisuals() {
+    syncAttachments();
     for (let c = 0; c < constraints.length; c++) {
-      const con = constraints[c], A = nodes[con.a].pos, B = nodes[con.b].pos, o = c * 6;
+      const con = constraints[c], A = nodes[con.a].pos, B = con.attach ? con.attach.worldPos : nodes[con.b].pos, o = c * 6;
       linePos[o] = A.x; linePos[o + 1] = A.y; linePos[o + 2] = A.z;
       linePos[o + 3] = B.x; linePos[o + 4] = B.y; linePos[o + 5] = B.z;
-      const strain = THREE.MathUtils.clamp((A.distanceTo(B) - con.rest) / con.rest * 6, 0, 1);
+      const strain = THREE.MathUtils.clamp((A.distanceTo(B) - con.rest) / Math.max(0.05, con.rest) * 6, 0, 1);
       const r = cSlack.r + (cTaut.r - cSlack.r) * strain;
       const g = cSlack.g + (cTaut.g - cSlack.g) * strain;
       const bl = cSlack.b + (cTaut.b - cSlack.b) * strain;
       lineCol[o] = r; lineCol[o + 1] = g; lineCol[o + 2] = bl;
       lineCol[o + 3] = r; lineCol[o + 4] = g; lineCol[o + 5] = bl;
+    }
+    // Blimp suspension cables down to the outer rim of the canopy web
+    for (let m = 0; m < blimpMoorings.length; m++) {
+      const mooring = blimpMoorings[m];
+      bAnchor.copy(mooring.blimpLocal).applyMatrix4(blimp.matrixWorld);
+      const B = nodes[mooring.rimIdx].pos;
+      const o = (constraints.length + m) * 6;
+      linePos[o] = bAnchor.x; linePos[o + 1] = bAnchor.y; linePos[o + 2] = bAnchor.z;
+      linePos[o + 3] = B.x; linePos[o + 4] = B.y; linePos[o + 5] = B.z;
+      lineCol[o] = cMooring.r; lineCol[o + 1] = cMooring.g; lineCol[o + 2] = cMooring.b;
+      lineCol[o + 3] = cMooring.r; lineCol[o + 4] = cMooring.g; lineCol[o + 5] = cMooring.b;
     }
     lineGeo.attributes.position.needsUpdate = true;
     lineGeo.attributes.color.needsUpdate = true;
@@ -1206,21 +1338,41 @@ if (canvas) {
   function animate() {
     requestAnimationFrame(animate);
     t += Math.min(clock.getDelta(), 0.05);
-    // auto-drive emitter so the demo is alive without input
-    if (mode === 'telekinesis') {
-      emitter.position.set(Math.sin(t * 0.5) * 3.4, yTop + 2.4 + Math.sin(t * 0.8) * 0.6, Math.cos(t * 0.37) * 3.4);
-    } else {
-      emitter.position.set(Math.sin(t * 0.6) * 0.8, yTop + 2.0 + Math.sin(t * 0.5) * 0.5, Math.cos(t * 0.6) * 0.8);
+
+    // Carrier blimp gently glides overhead, steering the magnetic web & drop nodes below
+    const bx = mode === 'telekinesis' ? Math.sin(t * 0.45) * 1.4 : Math.sin(t * 0.5) * 0.55;
+    const bz = mode === 'telekinesis' ? Math.cos(t * 0.35) * 1.1 : Math.cos(t * 0.45) * 0.45;
+    const by = blimpBaseY + Math.sin(t * 0.7) * 0.28;
+    blimp.position.set(bx, by, bz);
+    blimp.rotation.y = Math.sin(t * 0.25) * 0.22;
+    blimp.updateMatrixWorld();
+    steerFocus.set(
+      bx + (mode === 'telekinesis' ? Math.sin(t * 0.65) * 1.8 : Math.sin(t * 0.7) * 0.5),
+      by - 1.25,
+      bz + (mode === 'telekinesis' ? Math.cos(t * 0.5) * 1.8 : Math.cos(t * 0.6) * 0.5)
+    );
+    blimpGlow.intensity = (fieldOn ? 2.0 : 0.25) * (0.85 + Math.sin(t * 3.5) * 0.15);
+    navLight.material.color.setHex(((t * 2) | 0) % 2 ? 0x7dffcf : 0x1c4a58);
+
+    // Gentle sway of the outer canopy rim suspended from the blimp
+    for (let s = 0; s < SPOKES; s++) {
+      const rim = nodes[idx(s, RINGS - 1)];
+      const a = (s / SPOKES) * Math.PI * 2;
+      const rad = radiusAt(RINGS - 1);
+      rim.anchor.set(Math.cos(a) * rad + bx * 0.45, yTop + Math.sin(t * 0.7) * 0.14, Math.sin(a) * rad + bz * 0.45);
     }
-    coil.rotation.z += 0.02; coil.rotation.x += 0.01;
-    eLight.intensity = (fieldOn ? 2.2 : 0.2) * (0.82 + Math.sin(t * 4) * 0.18);
+
+    // Keep attachments aligned to the payload's gentle hover sway (no twisting strings through the mesh)
+    orb.rotation.y = Math.sin(t * 0.32) * 0.24;
+    orb.rotation.x = Math.sin(t * 0.48) * 0.14;
+    orb.rotation.z = Math.cos(t * 0.38) * 0.10;
+    human.rotation.y = Math.sin(t * 0.3) * 0.3;
+    human.rotation.x = -0.14 + Math.sin(t * 0.5) * 0.05;
+    human.rotation.z = Math.sin(t * 0.6) * 0.07;
+    syncAttachments();
 
     const sub = (1 / 60) / SUBSTEPS;
     for (let s = 0; s < SUBSTEPS; s++) { integrate(sub); solve(); }
-
-    orb.rotation.y += 0.006; orb.rotation.x += 0.0025;
-    human.rotation.y = Math.sin(t * 0.3) * 0.4;
-    human.rotation.z = Math.sin(t * 0.6) * 0.08;
 
     updateVisuals();
     controls.update();
