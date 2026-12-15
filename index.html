@@ -348,7 +348,7 @@
     </div>
     <p style="font-size:12px">These are concept visualisations. The playable scene uses simplified carrier, drone and spring behaviours to explain a load path; it does not solve the patent’s magnetic actuation, establish feasibility or model human-flight safety. The patent specification appears below.</p>
   </section>
-  <section class="sim-section" id="sim">
+  <section class="sim-section" id="sim" hidden>
     <h2>Potential Web Mechanism</h2>
     <p class="sim-sub">A pre-tensioned filament web suspended from overhead carrier blimps and steered laterally by side drones. Compare a circular web (uniform radial load distribution) against a square grid web, with magnetic nodes across the canopy and along every drop filament.</p>
     <div class="sim-wrap">
@@ -372,6 +372,11 @@
       </div>
     </div>
     <p class="sim-sub" style="margin-top:10px; font-size:0.76rem; color:#4a6580;">Illustrative real-time mass-spring simulation (position-based dynamics) of potential circular and grid filament webs &mdash; for explanatory purposes; not engineering data.</p>
+  </section>
+
+  <section class="sim-section" id="patent-intro" style="margin-bottom: 18px;">
+    <h2>Proposed Patent Specification</h2>
+    <p class="sim-sub" style="margin-bottom: 0;">The full specification and claims below set out the underlying filament-network architecture filed by Parker Commons Ltd.</p>
   </section>
 
   <div class="patent-panel">
@@ -992,7 +997,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const canvas = document.getElementById('sim-canvas');
-if (canvas) {
+if (canvas && !canvas.closest('[hidden]')) {
   const wrap = canvas.parentElement;
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
