@@ -26,7 +26,7 @@ const seed = Number(new URLSearchParams(location.search).get('seed') || 260926) 
 let randomState = seed;
 function random() { randomState = (1664525 * randomState + 1013904223) >>> 0; return randomState / 4294967296; }
 const motion = { panSpeed: 12, heroSpeed: 21, boost: 1.7, response: 2.8, brake: 7, maxHeight: 62, radius: 115 };
-const experience = { style: 'pan', reveal: false };
+const experience = { style: 'pan', reveal: true };
 const telemetry = document.getElementById('telemetry');
 const mechanismNote = document.getElementById('mechanismNote');
 function syncExperience() {
