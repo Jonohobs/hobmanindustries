@@ -784,7 +784,9 @@ function update(dt, now) {
   if (keys.has('KeyA')) inStrafe -= 1;
   if (keys.has('Space') || keys.has('ArrowUp')) inUp += 1;
   if (keys.has('ArrowDown') || keys.has('ControlLeft') || keys.has('ControlRight')) inUp -= 1;
-  const inputScale = 1 / Math.max(1, Math.hypot(inForward, inStrafe, inUp));
+  // Measured in world space, because a Superman-mode gaze already has a vertical part.
+  const inputDir = f.clone().multiplyScalar(inForward).addScaledVector(r, inStrafe).add(V(0, inUp, 0));
+  const inputScale = 1 / Math.max(1, inputDir.length());
   const boost = keys.has('ShiftLeft') || keys.has('ShiftRight') ? motion.boost : 1;
   const braking = keys.has('KeyX');
   const cruise = (experience.style === 'hero' ? motion.heroSpeed : motion.panSpeed) * boost;

@@ -26,7 +26,7 @@ Open: http://127.0.0.1:8799/flight-demo/
 - E or Right Mouse: grab / release the highlighted object
 - Mouse wheel, or Q / C: bring the object closer / further
 - Left Mouse: push an object, or throw the one you hold
-- F: test the fall arrest (helium bladders, then parachute)
+- F: test the fall arrest (helium bladders and parachute)
 - P: change flight style; V: hide / reveal the mechanism
 - I: invert mouse look; R: restart
 - Touch: left stick flies, drag the right side to look, buttons do the rest
