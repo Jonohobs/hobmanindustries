@@ -21,11 +21,17 @@ const CARRIER_SPREAD = 4.6;
 const CARRIER_ABOVE_AVATAR = 10;
 const CARRIER_ROOF_CLEARANCE = 3.2;
 const CHASE_DISTANCE = 8.6;
+// Winch drones hold a box under the carriers and tilt together like one quadcopter.
+const QUAD_HALF_WIDTH = 2.6;
+const QUAD_HALF_LENGTH = 2.2;
+const QUAD_MAX_PITCH = 0.42;
+const QUAD_MAX_ROLL = 0.3;
 // Reproducible city layout and grouped motion tuning; units are illustrative.
 const seed = Number(new URLSearchParams(location.search).get('seed') || 260926) >>> 0;
 let randomState = seed;
 function random() { randomState = (1664525 * randomState + 1013904223) >>> 0; return randomState / 4294967296; }
-const motion = { panSpeed: 12, heroSpeed: 21, boost: 1.7, response: 2.8, brake: 7, maxHeight: 62, radius: 115 };
+// Forward is fast and boostable; strafing is symmetric; reverse is deliberately slow.
+const motion = { panSpeed: 12, heroSpeed: 21, strafeSpeed: 12, reverseSpeed: 4, boost: 1.7, response: 2.8, brake: 7, maxHeight: 62, radius: 115 };
 const experience = { style: 'pan', reveal: true };
 const telemetry = document.getElementById('telemetry');
 const mechanismNote = document.getElementById('mechanismNote');
@@ -34,7 +40,7 @@ function syncExperience() {
   document.getElementById('revealWeb').setAttribute('aria-pressed', String(experience.reveal));
   document.getElementById('revealWeb').textContent = experience.reveal ? 'Hide mechanism' : 'Reveal mechanism';
   mechanismNote.textContent = experience.reveal
-    ? 'Illustrative load path: carriers → steering nodes → tensioned filaments → harness / object. Brightness shows relative load, not measured force.'
+    ? 'Illustrative load path: carriers → four-drone box → tensioned filaments → harness / object. Brightness shows relative load, not measured force.'
     : 'Hover, climb, then soar. Reveal the mechanism to see the hidden load path.';
 }
 document.getElementById('flightStyle').onclick = () => { experience.style = experience.style === 'pan' ? 'hero' : 'pan'; syncExperience(); };
@@ -199,16 +205,8 @@ function fieldAnchorPoint(anchor) {
     ? anchor.userData.fieldPoint.getWorldPosition(V())
     : blimpAnchor(anchor);
 }
-function telekinesisAnchorNodes(p) {
-  if (rooftopDrones.length === 3) {
-    return [...rooftopDrones].sort((a, b) =>
-      fieldAnchorPoint(a).distanceToSquared(p) - fieldAnchorPoint(b).distanceToSquared(p)
-    );
-  }
-  const patrol = blimps.slice(2)
-    .map(b => ({ b, d: blimpAnchor(b).distanceToSquared(p) }))
-    .sort((a, b) => a.d - b.d)[0]?.b;
-  return patrol ? [...carrierBlimps, patrol] : [...carrierBlimps];
+function telekinesisAnchorNodes() {
+  return [...rooftopDrones]; // all four corners of the box hold the load
 }
 
 // ---------- player ----------
@@ -402,11 +400,14 @@ function makeRooftopDrone(index) {
   beacon.position.y = 0.42;
   drone.add(beacon);
   drone.userData.fieldPoint = fieldPoint;
+  drone.rotation.order = 'YXZ'; // heading first, then the shared formation tilt
   drone.scale.setScalar(2.1); // big enough that the spool reads as a winch from the flyer's view
   scene.add(drone);
   return drone;
 }
-for (let i = 0; i < 3; i++) rooftopDrones.push(makeRooftopDrone(i));
+// Box corners as [side, end]: side -1 is the pilot's left, end 1 is the front.
+const QUAD_CORNERS = [[-1, 1], [1, 1], [-1, -1], [1, -1]];
+QUAD_CORNERS.forEach((_, i) => rooftopDrones.push(makeRooftopDrone(i)));
 
 // Travelling block on the taut carrier cable between the two blimps.
 // The blimps carry the weight; the drones below steer its vectors.
@@ -536,12 +537,11 @@ function updateString(line, from, to, tension) {
   line.visible = true;
 }
 const liftStrings = [makeString(), makeString(), makeString(), makeString()];
-const grabStrings = [makeString(), makeString(), makeString()]; // three-point load web
+const grabStrings = rooftopDrones.map(() => makeString()); // four-point load web
 const droneMooringStrings = rooftopDrones.map(() => makeString());
 const droneAssistStrings = rooftopDrones.map(() => makeString());
 const carrierBridgeString = makeString();
-const droneSpanStrings = [makeString(), makeString()];
-const towString = makeString();
+const droneSpanStrings = rooftopDrones.map(() => makeString()); // the box frame
 const safetyStrings = [makeString(), makeString(), makeString(), makeString()];
 const padStrings = padPositions.map(() => makeString()); // ambient web flavor
 
@@ -663,6 +663,7 @@ const flatForward = () => V(Math.sin(player.yaw), 0, Math.cos(player.yaw));
 const right = () => { const f = flatForward(); return V(-f.z, 0, f.x); };
 
 let droneAssistStrength = 0;
+const quadTilt = { pitch: 0, roll: 0 };
 function updateRooftopDrones(dt, now) {
   const leftWinch = blimpAnchor(carrierBlimps[0]);
   const rightWinch = blimpAnchor(carrierBlimps[1]);
@@ -678,60 +679,44 @@ function updateRooftopDrones(dt, now) {
   pulleyTrolley.userData.travel = travel;
   for (const wheel of pulleyTrolley.userData.wheels) wheel.rotation.z += dt * 2.4;
 
-  const center = leftWinch.clone().lerp(rightWinch, 0.5);
-  const span = bridge.clone().normalize();
-  const ahead = flatForward();
-  const targets = [
-    center.clone().addScaledVector(span, -3.15).addScaledVector(ahead, 0.7).add(V(0, -3.4, 0)),
-    pulleyTrolley.position.clone().addScaledVector(ahead, 1.9).add(V(0, -4.6, 0)),
-    center.clone().addScaledVector(span, 3.15).addScaledVector(ahead, 0.7).add(V(0, -3.4, 0))
-  ];
-  if (!player.grabbed) {
-    const r = right(), fwdDir = flatForward();
-    const hv = V(player.vel.x, 0, player.vel.z);
-    const lat = clamp(hv.dot(r) / 14, -1, 1);
-    const fwd = clamp(hv.dot(fwdDir) / 14, -1, 1);
-    const winchY = Math.min(leftWinch.y, rightWinch.y) - 2.4;
-    const aboveFlyer = y => Math.max(y, player.pos.y + 2.2);
-    [-1, 1].forEach((side, k) => {
-      const pull = Math.max(0, side * lat); // the drone on the side you steer toward yanks you over
-      const t = player.pos.clone().addScaledVector(r, side * (2.4 + pull * 6)).addScaledVector(fwdDir, fwd * 1.5);
-      t.y = aboveFlyer(lerp(winchY, player.pos.y + 1.4, pull * 0.6));
-      targets[k === 0 ? 0 : 2] = t;
-    });
-    const tow = Math.abs(fwd);
-    rooftopDrones[1].userData.tow = tow > 0.15 ? tow : 0;
-    if (tow > 0.15) { // tow winch leads you forward or back
-      const t = player.pos.clone().addScaledVector(fwdDir, Math.sign(fwd) * (2.2 + tow * 7));
-      t.y = aboveFlyer(lerp(winchY, player.pos.y + 1.2, tow * 0.7));
-      targets[1] = t;
-    }
-  } else {
-    rooftopDrones[1].userData.tow = 0;
-  }
+  const ahead = flatForward(), side = right();
+  const hv = V(player.vel.x, 0, player.vel.z);
+  const fwd = clamp(hv.dot(ahead) / 14, -1, 1);
+  const lat = clamp(hv.dot(side) / 14, -1, 1);
+  const tiltResponse = 1 - Math.pow(0.02, dt);
+  quadTilt.pitch = lerp(quadTilt.pitch, fwd * QUAD_MAX_PITCH, tiltResponse);
+  quadTilt.roll = lerp(quadTilt.roll, lat * QUAD_MAX_ROLL, tiltResponse);
+
+  const winchY = Math.min(leftWinch.y, rightWinch.y) - 3.4;
+  const center = player.pos.clone();
   if (player.grabbed) {
-    const desiredLoad = player.pos.clone().addScaledVector(forward(), player.grabDistance);
-    const targetCenter = targets.reduce((sum, target) => sum.add(target), V()).multiplyScalar(1 / targets.length);
-    const steeringOffset = desiredLoad.sub(targetCenter);
-    steeringOffset.y = 0;
-    if (steeringOffset.length() > 18) steeringOffset.setLength(18);
-    targets.forEach(target => target.add(steeringOffset));
+    // The box moves over the load; the load then hangs from its centre.
+    const reach = forward().multiplyScalar(player.grabDistance).setY(0);
+    center.add(reach).setY(winchY);
+  } else {
+    // The harder it pulls, the lower the box drops and the further it leads you.
+    const effort = Math.min(1, Math.hypot(fwd, lat));
+    center.addScaledVector(ahead, fwd * 5).addScaledVector(side, lat * 5);
+    center.y = Math.max(lerp(winchY, player.pos.y + 6, effort * 0.6), player.pos.y + 4.5);
   }
+  const targets = QUAD_CORNERS.map(([x, z]) => center.clone()
+    .addScaledVector(side, x * QUAD_HALF_WIDTH)
+    .addScaledVector(ahead, z * QUAD_HALF_LENGTH)
+    .add(V(0, -Math.sin(quadTilt.pitch) * z * QUAD_HALF_LENGTH - Math.sin(quadTilt.roll) * x * QUAD_HALF_WIDTH, 0)));
   rooftopDrones.forEach((drone, i) => {
     const target = targets[i];
-    target.y += Math.sin(now / 470 + i * 2.1) * 0.12;
+    target.y += Math.sin(now / 470 + i * 2.1) * 0.06;
     if (!drone.userData.initialized) {
       drone.position.copy(target);
       drone.userData.initialized = true;
     } else {
       drone.position.lerp(target, 1 - Math.pow(0.015, dt));
     }
-    drone.rotation.y = lerp(drone.rotation.y, player.yaw, 1 - Math.pow(0.02, dt));
+    drone.rotation.set(quadTilt.pitch, player.yaw, quadTilt.roll);
     drone.userData.halo.rotation.y += dt * (6 + i);
     drone.userData.settled = drone.position.distanceTo(target) < 0.7;
-    drone.userData.carrierPoint = i === 0
-      ? leftWinch
-      : (i === 2 ? rightWinch : pulleyTrolley.userData.hook.getWorldPosition(V()));
+    // Front pair hangs from the blimp winches, rear pair from the travelling trolley.
+    drone.userData.carrierPoint = [leftWinch, rightWinch][i] ?? pulleyTrolley.userData.hook.getWorldPosition(V());
   });
 }
 function supportSurfaceHeight(position, padding = 1.2) {
@@ -792,19 +777,22 @@ function update(dt, now) {
 
   // flight
   const f = experience.style === 'hero' ? forward() : flatForward(), r = right();
-  let acc = V();
-  if (keys.has('KeyW')) acc.add(f);
-  if (keys.has('KeyS')) acc.sub(f);
-  if (keys.has('KeyD')) acc.add(r);
-  if (keys.has('KeyA')) acc.sub(r);
-  acc.addScaledVector(r, touchMove.x);
-  acc.addScaledVector(f, -touchMove.y);
+  let inForward = -touchMove.y, inStrafe = touchMove.x, inUp = 0;
+  if (keys.has('KeyW')) inForward += 1;
+  if (keys.has('KeyS')) inForward -= 1;
+  if (keys.has('KeyD')) inStrafe += 1;
+  if (keys.has('KeyA')) inStrafe -= 1;
+  if (keys.has('Space') || keys.has('ArrowUp')) inUp += 1;
+  if (keys.has('ArrowDown') || keys.has('ControlLeft') || keys.has('ControlRight')) inUp -= 1;
+  const inputScale = 1 / Math.max(1, Math.hypot(inForward, inStrafe, inUp));
   const boost = keys.has('ShiftLeft') || keys.has('ShiftRight') ? motion.boost : 1;
-  if (keys.has('Space') || keys.has('ArrowUp')) acc.y += 1;
-  if (keys.has('ArrowDown') || keys.has('ControlLeft') || keys.has('ControlRight')) acc.y -= 1;
   const braking = keys.has('KeyX');
-  const inputAmount = Math.min(1, acc.length());
-  if (inputAmount > 0) acc.normalize().multiplyScalar(inputAmount * (experience.style === 'hero' ? motion.heroSpeed : motion.panSpeed) * boost);
+  const cruise = (experience.style === 'hero' ? motion.heroSpeed : motion.panSpeed) * boost;
+  const acc = V()
+    .addScaledVector(f, inForward * (inForward >= 0 ? cruise : motion.reverseSpeed))
+    .addScaledVector(r, inStrafe * motion.strafeSpeed)
+    .add(V(0, inUp * cruise, 0))
+    .multiplyScalar(inputScale);
   if (braking) acc.set(0, 0, 0);
   // Velocity response gives a gentle takeoff and settles to a hover at any height.
   player.vel.lerp(acc, 1 - Math.exp(-(braking ? motion.brake : motion.response) * dt));
@@ -889,7 +877,7 @@ function update(dt, now) {
   const poseResponse = 1 - Math.pow(0.002, dt);
   const hero = experience.style === 'hero';
   const reversingPan = !hero && forwardSpeed < -0.8 && -forwardSpeed > Math.abs(lateralSpeed) * 0.45;
-  const reverseAmount = reversingPan ? clamp(-forwardSpeed / 10, 0, 1) : 0;
+  const reverseAmount = reversingPan ? clamp(-forwardSpeed / motion.reverseSpeed, 0, 1) : 0;
   if (reversingPan) {
     panReverse.time += dt;
   } else {
@@ -927,13 +915,13 @@ function update(dt, now) {
     const t = nearestTeleTarget();
     if (t && player.field > 0.12) {
       player.grabbed = t;
-      player.fieldAnchors = telekinesisAnchorNodes(t.mesh.position);
+      player.fieldAnchors = telekinesisAnchorNodes();
       const webCenter = rooftopDrones.reduce((sum, drone) => sum.add(fieldAnchorPoint(drone)), V())
         .multiplyScalar(1 / rooftopDrones.length);
       player.hoistDrop = clamp(webCenter.y - objectHookPoint(t).y, 7, 32);
       t.held = true;
       player.grabDistance = clamp(player.pos.distanceTo(t.mesh.position), 3, 16);
-      statusEl.textContent = `Three-point field lock: ${t.name}. Scroll reels, LMB throws.`;
+      statusEl.textContent = `Four-point field lock: ${t.name}. Scroll reels, LMB throws.`;
     }
   } else if (pressed.has('KeyE') && player.grabbed) {
     player.grabbed.held = false;
@@ -1012,8 +1000,8 @@ function update(dt, now) {
       droneMooringStrings[i].visible = false;
     }
   });
-  updateString(droneSpanStrings[0], fieldAnchorPoint(rooftopDrones[0]), fieldAnchorPoint(rooftopDrones[1]), 0.9);
-  updateString(droneSpanStrings[1], fieldAnchorPoint(rooftopDrones[1]), fieldAnchorPoint(rooftopDrones[2]), 0.9);
+  [[0, 1], [1, 3], [3, 2], [2, 0]].forEach(([a, b], i) =>
+    updateString(droneSpanStrings[i], fieldAnchorPoint(rooftopDrones[a]), fieldAnchorPoint(rooftopDrones[b]), 0.95));
 
   const safetyAttachments = [
     suspensionAnchors.leftShoulder,
@@ -1034,17 +1022,19 @@ function update(dt, now) {
       line.visible = false;
     }
   });
-  const assistAttachments = [
+  // Each corner has its own harness point: front pair at the shoulders, rear pair at the hips.
+  const cornerAttachments = [
     suspensionAnchors.leftShoulder,
     suspensionAnchors.rightShoulder,
-    suspensionAnchors.leftHip
+    suspensionAnchors.leftHip,
+    suspensionAnchors.rightHip
   ];
   droneAssistStrings.forEach((line, i) => {
     if (droneAssistStrength > 0.05) {
       updateString(
         line,
         fieldAnchorPoint(rooftopDrones[i]),
-        assistAttachments[i].getWorldPosition(V()),
+        cornerAttachments[i].getWorldPosition(V()),
         clamp(0.35 + droneAssistStrength * 0.65, 0, 1)
       );
     } else {
@@ -1052,31 +1042,12 @@ function update(dt, now) {
     }
   });
   const liftTension = clamp(0.82 + player.load * 0.18, 0, 1);
-  const suspensionAttachments = [
-    { carrier: 0, anchor: suspensionAnchors.leftShoulder },
-    { carrier: 0, anchor: suspensionAnchors.leftHip },
-    { carrier: 1, anchor: suspensionAnchors.rightShoulder },
-    { carrier: 1, anchor: suspensionAnchors.rightHip }
-  ];
   liftStrings.forEach((s, i) => {
-    const attachment = suspensionAttachments[i];
-    const winch = rooftopDrones[attachment.carrier === 0 ? 0 : 2];
-    const harnessPoint = attachment.anchor.getWorldPosition(V());
-    updateString(s, fieldAnchorPoint(winch), harnessPoint, liftTension);
+    updateString(s, fieldAnchorPoint(rooftopDrones[i]), cornerAttachments[i].getWorldPosition(V()), liftTension);
   });
-  const towDrone = rooftopDrones[1];
-  if (towDrone.userData.tow > 0) {
-    const chest = suspensionAnchors.leftShoulder.getWorldPosition(V()).lerp(suspensionAnchors.rightShoulder.getWorldPosition(V()), 0.5);
-    updateString(towString, fieldAnchorPoint(towDrone), chest, clamp(0.55 + towDrone.userData.tow * 0.45, 0, 1));
-  } else {
-    towString.visible = false;
-  }
   // Spools turn by the line they pay out (+) or wind in (-), and glow while reeling.
   rooftopDrones.forEach((drone, i) => {
-    const from = fieldAnchorPoint(drone);
-    let length = 0;
-    if (i === 1) length = towString.visible ? from.distanceTo(suspensionAnchors.leftShoulder.getWorldPosition(V()).lerp(suspensionAnchors.rightShoulder.getWorldPosition(V()), 0.5)) : 0;
-    else for (const k of (i === 0 ? ['leftShoulder', 'leftHip'] : ['rightShoulder', 'rightHip'])) length += from.distanceTo(suspensionAnchors[k].getWorldPosition(V()));
+    const length = fieldAnchorPoint(drone).distanceTo(cornerAttachments[i].getWorldPosition(V()));
     const prev = drone.userData.lineLength;
     const delta = prev === undefined || Math.abs(length - prev) > 6 ? 0 : length - prev;
     drone.userData.lineLength = length;
@@ -1087,7 +1058,7 @@ function update(dt, now) {
   if (player.grabbed) {
     const o = player.grabbed;
     const tension = clamp(0.35 + o.vel.length() / 18, 0, 1);
-    if (player.fieldAnchors.length !== 3) player.fieldAnchors = telekinesisAnchorNodes(o.mesh.position);
+    if (player.fieldAnchors.length !== rooftopDrones.length) player.fieldAnchors = telekinesisAnchorNodes();
     grabStrings.forEach((s, i) => {
       const anchor = player.fieldAnchors[i];
       if (anchor) updateString(s, fieldAnchorPoint(anchor), objectHookPoint(o), clamp(tension + 0.12, 0, 1));
@@ -1098,7 +1069,7 @@ function update(dt, now) {
   }
   padStrings.forEach((s, i) => updateString(s, blimpAnchor(nearestBlimps(padPositions[i], 1)[0]), padPositions[i], 0.06));
   // Reveal changes presentation only; the simulated load path remains the same.
-  for (const line of [...liftStrings, ...grabStrings, ...droneMooringStrings, ...droneSpanStrings, ...padStrings, carrierBridgeString, towString]) {
+  for (const line of [...liftStrings, ...grabStrings, ...droneMooringStrings, ...droneSpanStrings, ...padStrings, carrierBridgeString]) {
     line.material.opacity *= experience.reveal ? 1 : 0.035;
   }
   for (const craft of [...blimps, ...rooftopDrones, pulleyTrolley]) craft.visible = experience.reveal;
@@ -1216,7 +1187,7 @@ window.__hobmanDemo = {
     if (!object) return false;
     if (player.grabbed) player.grabbed.held = false;
     player.grabbed = object;
-    player.fieldAnchors = telekinesisAnchorNodes(object.mesh.position);
+    player.fieldAnchors = telekinesisAnchorNodes();
     const webCenter = rooftopDrones.reduce((sum, drone) => sum.add(fieldAnchorPoint(drone)), V())
       .multiplyScalar(1 / rooftopDrones.length);
     player.hoistDrop = clamp(webCenter.y - objectHookPoint(object).y, 7, 32);
