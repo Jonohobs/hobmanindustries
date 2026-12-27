@@ -1,29 +1,35 @@
 # Hobman Industries Flight + Telekinesis Demo
 
-A self-contained browser videogame prototype inspired by hobmanindustries.com: cold blue patent-interface styling, two load-bearing carrier blimps linked by a travelling pulley trolley, three vector drones suspended beneath that carrier cable, visible cargo hooks and three-point hoist lines, building collision, glowing pads, cargo cores, and a third-person camera that frames both the carriers and a readable spread-arm storybook flying pose.
+A playable browser demo served at https://hobmanindustries.com/flight-demo/. Two carrier blimps bear the weight. Four winch drones hold a box beneath them and tilt together, like one quadcopter, to pull the pilot along. Lifted cargo hangs from the same four points.
+
+This is a concept visualisation, not validated engineering or a human-flight safety model.
 
 ## Run
 
 ```bash
-cd /home/jonathan-hobman/code/hobman-flight-telekinesis-demo
+# from the root of this repository
 python3 -m http.server 8799 --bind 127.0.0.1
 ```
 
-Open: http://127.0.0.1:8799/
+Open: http://127.0.0.1:8799/flight-demo/
 
 ## Controls
 
 - Click canvas: capture mouse
 - Mouse: look
-- W A S D: horizontal flight
-- Space / Left Ctrl: ascend / descend
-- Shift: boost
-- E or Right Mouse: telekinetic grab/release nearest highlighted object
-- Mouse wheel: adjust grab distance
-- Left Mouse: impulse / throw grabbed object
-- F: test automatic helium-bladder and parachute fall arrest
-- Touch phones/tablets: left virtual stick to fly, drag the right side to look, and use UP/DOWN, HOOK, PULSE, BOOST, and SAFETY buttons
-- R: reset objects
+- W: fast forward (follows your gaze in Superman mode)
+- S: slow reverse
+- A / D: strafe
+- Up / Down arrows, or Space / Left Ctrl: ascend / descend
+- Shift: boost (forward and vertical only)
+- X: brake to hover
+- E or Right Mouse: grab / release the highlighted object
+- Mouse wheel, or Q / C: bring the object closer / further
+- Left Mouse: push an object, or throw the one you hold
+- F: test the fall arrest (helium bladders and parachute)
+- P: change flight style; V: hide / reveal the mechanism
+- I: invert mouse look; R: restart
+- Touch: left stick flies, drag the right side to look, buttons do the rest
 
 ## Objective
 
@@ -33,6 +39,7 @@ Lift the blue cargo cores onto the glowing pads. The demo is also a sandbox: aft
 
 - `index.html` — page/HUD
 - `styles.css` — Hobman Industries visual styling
-- `main.js` — pure vanilla Canvas/JS game loop, projection, flight, physics, telekinesis
+- `main.js`: three.js scene, flight, physics and telekinesis. Speeds are in `motion`; the drone box is in the `QUAD_*` constants
+- `preview.jpg`: image shown when the link is shared
 
-No npm install required.
+No npm install required. three.js loads from the jsDelivr CDN.

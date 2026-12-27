@@ -4,8 +4,16 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Hobman Industries — Flight + Telekinesis Demo</title>
+  <meta name="description" content="Fly and move objects with near-invisible threads in this playable browser demo. A concept visualisation, not validated engineering." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://hobmanindustries.com/flight-demo/" />
+  <meta property="og:title" content="Flight + Telekinesis Demo | Hobman Industries" />
+  <meta property="og:description" content="Fly and move objects with near-invisible threads in this playable browser demo. A concept visualisation, not validated engineering." />
+  <meta property="og:image" content="https://hobmanindustries.com/flight-demo/preview.jpg" />
+  <meta property="og:image:alt" content="A figure in green flying below four drones in a box, held by thin glowing threads" />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="data:," />
-  <link rel="stylesheet" href="./styles.css?v=4" />
+  <link rel="stylesheet" href="./styles.css?v=5" />
   <script type="importmap">
     { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.183.0/build/three.module.js" } }
   </script>
@@ -27,7 +35,7 @@
     <button id="revealWeb" type="button" aria-pressed="true">Hide mechanism</button>
     <button id="restart" type="button">Reset</button>
     <output id="telemetry" aria-label="Flight telemetry"></output>
-    <p id="mechanismNote">Illustrative load path: carriers → steering nodes → tensioned filaments → harness / object. Brightness shows relative load, not measured force.</p>
+    <p id="mechanismNote">Illustrative load path: carriers → four-drone box → tensioned filaments → harness / object. Brightness shows relative load, not measured force.</p>
   </nav>
 
   <div id="reticle">◇</div>
@@ -35,20 +43,21 @@
   <div id="help">
     <b>Playable controls</b><br />
     Mouse: look around<br />
-    W A S D: fly (Superman mode follows your gaze)<br />
+    W: fast forward &middot; S: slow reverse &middot; A / D: strafe<br />
+    Superman mode: W follows your gaze<br />
     ↑ / ↓ (or Space / Left Ctrl): fly up / down<br />
-    Shift: boost &middot; X: brake to hover<br />
-    E or Right Mouse: three-anchor telekinetic grab/release nearest highlighted object<br />
+    Shift: boost (forward / up / down) &middot; X: brake to hover<br />
+    E or Right Mouse: grab / release the highlighted object<br />
     Mouse wheel / Q and C: bring object closer / further<br />
-    Left Mouse: impulse / throw grabbed object<br />
-    Winch drones: blimps carry the weight; drone spools reel your lines in and out, and yank you sideways, forward or back<br />
-    F: test automatic helium-bladder + parachute fall arrest<br />
+    Left Mouse: push an object, or throw the one you hold<br />
+    Blimps carry the weight. Four winch drones fly in a box and tilt together to pull you along<br />
+    F: test the fall arrest (helium bladders and parachute)<br />
     P: change flight style &middot; V: hide / reveal mechanism<br />
     I: invert mouse look &middot; R: restart
   </div>
 
   <div id="mission">
-    Aim at a glowing object, press E to lift it, then look to guide it. Place the three blue cores on the green pads. Concept visualisation; not validated engineering or a human-flight safety model.
+    Aim at a glowing object, press E to lift it, then look to guide it. Place the three blue cores on the green pads. This is a concept visualisation, not validated engineering or a human-flight safety model.
   </div>
 
   <div id="touchControls" aria-label="Touch flight controls">
@@ -113,6 +122,6 @@
     })();
   </script>
 
-  <script type="module" src="./main.js?v=22"></script>
+  <script type="module" src="./main.js?v=23"></script>
 </body>
 </html>
