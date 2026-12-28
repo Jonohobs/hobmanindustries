@@ -18,7 +18,7 @@ Open: http://127.0.0.1:8799/flight-demo/
 - Click canvas: capture mouse
 - Mouse: look
 - W: fast forward (follows your gaze in Superman mode)
-- S: slow reverse
+- S: slow reverse (quick in Superman mode)
 - A / D: strafe
 - Up / Down arrows, or Space / Left Ctrl: ascend / descend
 - Shift: boost (forward and vertical only)

@@ -26,6 +26,7 @@ const REVEAL_DISTANCE = 19; // far enough back to frame the blimps and side dron
 // barely above the pilot, so their lines pull almost horizontally.
 const DRONE_REACH = 10;
 const DRONE_HEIGHT = 1.2;
+const REAR_DRONE_HEIGHT = -0.6; // lower, to stay under the chase camera's line of sight
 const DRONE_PULL_STEP = 1.6; // extra reach of the drone doing the pulling
 const DRONE_MAX_PITCH = 0.42;
 const DRONE_MAX_ROLL = 0.3;
@@ -33,8 +34,8 @@ const DRONE_MAX_ROLL = 0.3;
 const seed = Number(new URLSearchParams(location.search).get('seed') || 260926) >>> 0;
 let randomState = seed;
 function random() { randomState = (1664525 * randomState + 1013904223) >>> 0; return randomState / 4294967296; }
-// Forward is fast and boostable; strafing is symmetric; reverse is deliberately slow.
-const motion = { panSpeed: 12, heroSpeed: 21, strafeSpeed: 12, reverseSpeed: 4, boost: 1.7, pull: 7, response: 2.8, brake: 7, maxHeight: 62, radius: 115 };
+// Forward is fast and boostable; strafing is symmetric; reverse is slow in Peter Pan mode and quick in Superman mode.
+const motion = { panSpeed: 12, heroSpeed: 21, strafeSpeed: 12, reverseSpeed: 4, heroReverseSpeed: 16, boost: 1.7, pull: 7, response: 2.8, brake: 7, maxHeight: 62, radius: 115 };
 const experience = { style: 'pan', reveal: true };
 const telemetry = document.getElementById('telemetry');
 const mechanismNote = document.getElementById('mechanismNote');
@@ -415,6 +416,8 @@ function makeRooftopDrone(index) {
   drone.add(spool);
   drone.userData.spool = spool;
   drone.userData.drumMat = drumMat;
+  drone.userData.materials = [shellMat, glowMat, drumMat];
+  for (const material of drone.userData.materials) material.transparent = true;
   drone.userData.halo = halo;
   const fieldPoint = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), glowMat);
   fieldPoint.position.y = -0.38;
@@ -763,7 +766,7 @@ function updateRooftopDrones(dt, now, drive) {
     const reach = (i === 0 && player.grabbed ? Math.max(DRONE_REACH, player.grabDistance + 5) : DRONE_REACH) + pull * DRONE_PULL_STEP;
     const offset = V().addScaledVector(side, x * reach).addScaledVector(ahead, z * reach);
     const roof = supportSurfaceHeight(player.pos.clone().add(offset));
-    offset.y = Math.max(DRONE_HEIGHT, roof ? roof + 1.6 - player.pos.y : 0) + Math.sin(now / 470 + i * 2.1) * 0.1;
+    offset.y = Math.max(i === 1 ? REAR_DRONE_HEIGHT : DRONE_HEIGHT, (roof ? roof + 1.6 : 1) - player.pos.y) + Math.sin(now / 470 + i * 2.1) * 0.1;
     // Smooth the station, not the world position, so the drones never trail behind the pilot.
     const station = drone.userData.station ??= offset.clone();
     station.lerp(offset, 1 - Math.exp(-8 * dt));
@@ -845,7 +848,7 @@ function update(dt, now) {
   const braking = keys.has('KeyX');
   const cruise = (experience.style === 'hero' ? motion.heroSpeed : motion.panSpeed) * boost;
   const acc = V()
-    .addScaledVector(f, inForward * (inForward >= 0 ? cruise : motion.reverseSpeed))
+    .addScaledVector(f, inForward * (inForward >= 0 ? cruise : (experience.style === 'hero' ? motion.heroReverseSpeed : motion.reverseSpeed)))
     .addScaledVector(r, inStrafe * motion.strafeSpeed)
     .add(V(0, inUp * cruise, 0))
     .multiplyScalar(inputScale);
@@ -936,7 +939,11 @@ function update(dt, now) {
   const flightAmount = clamp(horizontalSpeed / 18 + Math.max(0, player.vel.y) / 30, 0, 1);
   const poseResponse = 1 - Math.pow(0.002, dt);
   const hero = experience.style === 'hero';
-  const reversingPan = !hero && forwardSpeed < -0.8 && -forwardSpeed > Math.abs(lateralSpeed) * 0.45;
+  const reversing = forwardSpeed < -0.8 && -forwardSpeed > Math.abs(lateralSpeed) * 0.45;
+  const reversingPan = !hero && reversing;
+  // Superman backs away upright: a slight lean back, arms open and one leg tucked, like the Peter Pan stance.
+  const heroBack = hero && reversing ? clamp(-forwardSpeed / (motion.heroReverseSpeed * 0.5), 0, 1) : 0;
+  const heroProne = flightAmount * (1 - heroBack);
   const reverseAmount = reversingPan ? clamp(-forwardSpeed / motion.reverseSpeed, 0, 1) : 0;
   if (reversingPan) {
     panReverse.time += dt;
@@ -952,20 +959,20 @@ function update(dt, now) {
   const travelPitch = Math.atan2(player.vel.y, Math.max(0.1, horizontalSpeed));
   const panForwardPitchX = clamp(-0.10 - 0.24 * flightAmount - travelPitch * 0.22, -0.58, 0.08);
   const targetPitchX = hero
-    ? lerp(0.10, Math.PI / 2 - travelPitch, flightAmount)
+    ? lerp(lerp(0.10, -0.26, heroBack), Math.PI / 2 - travelPitch, heroProne)
     : (reversingPan
       ? lerp(-0.10, -Math.PI / 2 + travelPitch, Math.max(reverseAmount, flightAmount))
       : panForwardPitchX);
   flightRig.rotation.x = lerp(flightRig.rotation.x, targetPitchX, poseResponse);
   flightRig.rotation.y = panReverse.roll;
   flightRig.rotation.z = lerp(flightRig.rotation.z, clamp(lateralSpeed / 30, -0.5, 0.5), poseResponse);
-  limbs.leftArm.rotation.z = lerp(limbs.leftArm.rotation.z, hero ? -0.12 : lerp(-1.15, -1.48, faceUpFactor), poseResponse);
-  limbs.rightArm.rotation.z = lerp(limbs.rightArm.rotation.z, hero ? 0.12 : lerp(1.15, 1.48, faceUpFactor), poseResponse);
-  limbs.leftArm.rotation.x = lerp(limbs.leftArm.rotation.x, hero ? -Math.PI * flightAmount : lerp(-0.15, 0.22, faceUpFactor), poseResponse);
-  limbs.rightArm.rotation.x = lerp(limbs.rightArm.rotation.x, player.grabbed ? -1.8 : (hero ? -Math.PI * flightAmount : lerp(-0.15, 0.22, faceUpFactor)), poseResponse);
+  limbs.leftArm.rotation.z = lerp(limbs.leftArm.rotation.z, hero ? lerp(-0.12, -0.8, heroBack) : lerp(-1.15, -1.48, faceUpFactor), poseResponse);
+  limbs.rightArm.rotation.z = lerp(limbs.rightArm.rotation.z, hero ? lerp(0.12, 0.8, heroBack) : lerp(1.15, 1.48, faceUpFactor), poseResponse);
+  limbs.leftArm.rotation.x = lerp(limbs.leftArm.rotation.x, hero ? -Math.PI * heroProne - 0.15 * heroBack : lerp(-0.15, 0.22, faceUpFactor), poseResponse);
+  limbs.rightArm.rotation.x = lerp(limbs.rightArm.rotation.x, player.grabbed ? -1.8 : (hero ? -Math.PI * heroProne - 0.15 * heroBack : lerp(-0.15, 0.22, faceUpFactor)), poseResponse);
   const stride = Math.sin(now / 260) * 0.12 * flightAmount;
-  limbs.leftLeg.rotation.x = lerp(limbs.leftLeg.rotation.x, (hero ? 0.06 : lerp(0.24, -0.18, faceUpFactor)) + stride, poseResponse);
-  limbs.rightLeg.rotation.x = lerp(limbs.rightLeg.rotation.x, (hero ? 0.04 : lerp(-0.10, -0.10, faceUpFactor)) - stride, poseResponse);
+  limbs.leftLeg.rotation.x = lerp(limbs.leftLeg.rotation.x, (hero ? lerp(0.06, 0.42, heroBack) : lerp(0.24, -0.18, faceUpFactor)) + stride, poseResponse);
+  limbs.rightLeg.rotation.x = lerp(limbs.rightLeg.rotation.x, (hero ? lerp(0.04, -0.14, heroBack) : lerp(-0.10, -0.10, faceUpFactor)) - stride, poseResponse);
   limbs.leftLeg.rotation.z = lerp(limbs.leftLeg.rotation.z, 0.18, poseResponse);
   limbs.rightLeg.rotation.z = lerp(limbs.rightLeg.rotation.z, -0.18, poseResponse);
 
@@ -1165,6 +1172,21 @@ function update(dt, now) {
   }
   camera.position.lerp(camPos, 1 - Math.pow(0.0001, dt));
   camera.lookAt(cameraTarget);
+  // A drone that comes between the camera and the pilot turns ghostly instead of hiding them.
+  const sight = avatar.position.clone().sub(camera.position);
+  const sightLength = sight.length();
+  sight.normalize();
+  for (const drone of rooftopDrones) {
+    const toDrone = drone.position.clone().sub(camera.position);
+    const along = toDrone.dot(sight);
+    const clear = along > 0 && along < sightLength - 1
+      ? clamp((toDrone.addScaledVector(sight, -along).length() / Math.max(0.2, along / sightLength) - 2) / 2, 0, 1)
+      : 1;
+    for (const material of drone.userData.materials) {
+      material.opacity = lerp(0.12, 1, clear);
+      material.depthWrite = clear > 0.9;
+    }
+  }
   camera.fov = lerp(camera.fov, 64 + clamp(player.vel.length() / 36, 0, 1) * 12, 1 - Math.exp(-3 * dt));
   camera.updateProjectionMatrix();
   const aim = player.grabbed || target2;
