@@ -1,6 +1,6 @@
 # Hobman Industries Flight + Telekinesis Demo
 
-A playable browser demo served at https://hobmanindustries.com/flight-demo/. Two carrier blimps bear the weight. Four winch drones sit well out to the front, back, left and right, just above the pilot, so their lines pull almost horizontally and movement starts straight away. Lifted cargo hangs from the trolley between the blimps and is steered by the drones. Dozens of fine strands spread the load over the pilot's body and limbs, and over the top and sides of a lifted object.
+A playable browser demo served at https://hobmanindustries.com/flight-demo/. Two carrier blimps bear the weight. Four winch drones sit well out to the front, back, left and right, just above the pilot, so their lines pull almost horizontally and movement starts straight away. Lifted cargo hangs from the trolley between the blimps and is steered by the drones. Twenty-four strings hold the pilot, each splitting into fine strands at the body, and they detach and re-latch as the pose changes. Sixteen hold a lifted object. The counts and places on the body follow a first-pass engineering review that assumed weights and accelerations; the lists are in `BODY_STRINGS`.
 
 This is a concept visualisation, not validated engineering or a human-flight safety model.
 

@@ -17,7 +17,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const PLAYER_RADIUS = 0.55;
 const PLAYER_HALF_HEIGHT = 0.9;
-const CARRIER_SPREAD = 5.2;
+const CARRIER_SPREAD = 3.6; // close together, so the lift lines hang near vertical
 const CARRIER_ABOVE_AVATAR = 9;
 const CARRIER_ROOF_CLEARANCE = 3.2;
 const CHASE_DISTANCE = 8.6;
@@ -230,7 +230,7 @@ const panReverse = { time: 0, roll: 0 };
 const limbs = {};
 const suspensionAnchors = {};
 const suspensionSwing = V();
-const bodyStrandPoints = [];
+const bodyPoints = {}; // name -> [left, right], each with its fan of fine strand ends
 {
   avatar.add(flightRig);
   const suitMat = new THREE.MeshStandardMaterial({ color: 0x3f9f83, roughness: 0.7, emissive: 0x123d38, emissiveIntensity: 0.38 });
@@ -332,20 +332,30 @@ const bodyStrandPoints = [];
   addSuspensionAnchor('rightShoulder', -0.36, 0.4);
   addSuspensionAnchor('rightHip', -0.34, -0.31);
   flightRig.scale.setScalar(1.1);
-  // Fine strands share the load over the whole body, limbs included.
-  const addStrandPoints = (parent, points) => points.forEach(([x, y, z]) => {
-    const point = new THREE.Object3D();
-    point.position.set(x, y, z);
-    parent.add(point);
-    bodyStrandPoints.push(point);
-  });
-  addStrandPoints(flightRig, [
-    [0.2, 0.45, -0.12], [-0.2, 0.45, -0.12], [0.3, 0.2, -0.2], [-0.3, 0.2, -0.2],
-    [0.36, -0.1, -0.15], [-0.36, -0.1, -0.15], [0.4, -0.45, -0.1], [-0.4, -0.45, -0.1],
-    [0, 0.3, -0.36], [0, -0.05, -0.35], [0, 0.25, 0.3], [0, -0.3, 0.4]
-  ]);
-  for (const limb of [limbs.rightArm, limbs.leftArm]) addStrandPoints(limb, [[0, -0.3, 0], [0, -0.6, 0], [0, -0.88, 0]]);
-  for (const limb of [limbs.rightLeg, limbs.leftLeg]) addStrandPoints(limb, [[0, -0.3, 0], [0, -0.65, 0], [0, -1.0, 0]]);
+  // Where strings can latch on. Each point is given for the pilot's left (+x) and mirrored.
+  // The normal says which way the body faces there, so the fine strands fan out along it.
+  const addBodyPoint = (name, parents, [x, y, z], normal) => {
+    bodyPoints[name] = [1, -1].map((side, i) => {
+      const spread = normal === 'side' ? V(0, 0, 0.13) : V(0.11, 0, 0);
+      return {
+        parent: parents[i],
+        centre: V(x * side, y, z),
+        fan: [V(0, 0.13, 0), spread.clone().setY(-0.08), spread.clone().negate().setY(-0.08)].map(o => o.add(V(x * side, y, z)))
+      };
+    });
+  };
+  const torsoPair = [flightRig, flightRig], legPair = [limbs.rightLeg, limbs.leftLeg]; // rightLeg sits at +x
+  addBodyPoint('shoulder', torsoPair, [0.36, 0.4, -0.12], 'back');
+  addBodyPoint('chest', torsoPair, [0.17, 0.25, 0.3], 'front');
+  addBodyPoint('upperBack', torsoPair, [0.17, 0.2, -0.36], 'back');
+  addBodyPoint('hipFront', torsoPair, [0.18, -0.36, 0.4], 'front');
+  addBodyPoint('hipSide', torsoPair, [0.43, -0.36, 0], 'side');
+  addBodyPoint('hipBack', torsoPair, [0.18, -0.36, -0.4], 'back');
+  addBodyPoint('thighFront', legPair, [0, -0.3, 0.14], 'front');
+  addBodyPoint('thighOuter', legPair, [0.14, -0.3, 0], 'side');
+  addBodyPoint('thighBack', legPair, [0, -0.3, -0.14], 'back');
+  addBodyPoint('calfFront', legPair, [0, -0.8, 0.14], 'front');
+  addBodyPoint('calfBack', legPair, [0, -0.8, -0.14], 'back');
 }
 scene.add(avatar);
 
@@ -562,59 +572,127 @@ function updateString(line, from, to, tension) {
   line.material.opacity = lerp(0.28, 0.95, tension);
   line.visible = true;
 }
-const liftStrings = [makeString(), makeString(), makeString(), makeString()];
-const grabStrings = rooftopDrones.map(() => makeString()); // four-point load web
-const pullStrings = rooftopDrones.map(() => makeString()); // drone to harness, near horizontal
-const carrierBridgeString = makeString();
-// Fine strands are drawn in one batch, so there can be many of them at little cost.
-const MAX_STRANDS = 96;
-const strandPositions = new THREE.BufferAttribute(new Float32Array(MAX_STRANDS * 6), 3);
-const strands = new THREE.LineSegments(
-  new THREE.BufferGeometry().setAttribute('position', strandPositions),
-  new THREE.LineBasicMaterial({ color: 0xbfe9ff, transparent: true })
+// Beam between the blimps. A slack cable here would pull them together under load.
+const carrierSpar = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.07, 0.07, 1, 8),
+  new THREE.MeshStandardMaterial({ color: 0x9bc8df, emissive: 0x24586f, emissiveIntensity: 0.8, metalness: 0.6, roughness: 0.35 })
 );
-strands.frustumCulled = false;
-scene.add(strands);
-// Body points held by each drone: front, back, left, right (indices into bodyStrandPoints).
-const DRONE_STRANDS = [[10, 11, 12, 15, 2, 3], [8, 9, 6, 7, 19, 22], [4, 13, 14, 18, 20], [5, 16, 17, 21, 23]];
-const CARGO_GRID = [-0.8, 0, 0.8];
-function updateStrands(leftWinch, rightWinch) {
+scene.add(carrierSpar);
+
+// Control strings, drawn in one batch. Counts and places follow the first-pass engineering
+// review: 24 per pose, each splitting into fine strands at the body. Every name below is a
+// mirrored pair of strings, so edit these lists to change how many there are and where they go.
+const BODY_STRINGS = {
+  upright: {
+    blimps: ['shoulder', 'chest', 'upperBack', 'thighOuter'],
+    head: ['shoulder', 'hipFront', 'thighFront'], // front drone when upright
+    feet: ['shoulder', 'hipBack', 'thighBack'], // rear drone when upright
+    sides: ['hipSide', 'thighOuter']
+  },
+  faceDown: {
+    blimps: ['shoulder', 'hipBack', 'thighBack', 'thighOuter'],
+    head: ['shoulder', 'hipSide', 'hipBack'],
+    feet: ['hipBack', 'thighBack', 'calfBack'],
+    sides: ['shoulder', 'thighOuter']
+  },
+  faceUp: {
+    blimps: ['chest', 'hipFront', 'thighFront', 'thighOuter'],
+    head: ['shoulder', 'hipSide', 'hipFront'],
+    feet: ['hipFront', 'thighFront', 'calfFront'],
+    sides: ['shoulder', 'thighOuter']
+  }
+};
+const RELATCH_SECONDS = 0.3;
+const MAX_SEGMENTS = 160;
+const stringGeometry = new THREE.BufferGeometry();
+const stringPositions = new THREE.BufferAttribute(new Float32Array(MAX_SEGMENTS * 6), 3);
+const stringColors = new THREE.BufferAttribute(new Float32Array(MAX_SEGMENTS * 6), 3);
+stringGeometry.setAttribute('position', stringPositions);
+stringGeometry.setAttribute('color', stringColors);
+const controlStrings = new THREE.LineSegments(stringGeometry, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true }));
+controlStrings.frustumCulled = false;
+scene.add(controlStrings);
+const latch = { pose: 'upright', key: '', points: [], previous: [], time: 10 };
+
+// Picks the body points for the current pose, always on the side of the body facing each source.
+function chooseLatchPoints() {
+  const turn = flightRig.getWorldQuaternion(new THREE.Quaternion());
+  const facing = V(0, 0, 1).applyQuaternion(turn).y;
+  const hold = 0.1; // keeps the choice steady near a threshold
+  if (facing < (latch.pose === 'faceDown' ? -0.5 : -0.5 - hold)) latch.pose = 'faceDown';
+  else if (facing > (latch.pose === 'faceUp' ? 0.5 : 0.5 + hold)) latch.pose = 'faceUp';
+  else latch.pose = 'upright';
+  const headAhead = latch.pose === 'upright' || V(0, 1, 0).applyQuaternion(turn).dot(flatForward()) >= 0;
+  const mirrored = V(1, 0, 0).applyQuaternion(turn).dot(right()) > 0;
+  const key = `${latch.pose}${headAhead}${mirrored}`;
+  if (key === latch.key) return;
+  const set = BODY_STRINGS[latch.pose];
+  const pair = mirrored ? [1, 0] : [0, 1]; // body side facing the left and right sources
+  const points = [];
+  const add = (source, names, sides) => {
+    for (const side of sides) for (const name of names) points.push({ source, point: bodyPoints[name][side] });
+  };
+  add(0, set.blimps, [pair[0]]);
+  add(1, set.blimps, [pair[1]]);
+  add(2, headAhead ? set.head : set.feet, pair);
+  add(3, headAhead ? set.feet : set.head, pair);
+  add(4, set.sides, [pair[0]]);
+  add(5, set.sides, [pair[1]]);
+  latch.previous = latch.points;
+  latch.points = points;
+  latch.time = latch.key ? 0 : 10;
+  latch.key = key;
+}
+function updateControlStrings(leftWinch, rightWinch, dt) {
   let count = 0;
-  const add = (from, to) => {
-    if (count >= MAX_STRANDS) return;
-    strandPositions.setXYZ(count * 2, from.x, from.y, from.z);
-    strandPositions.setXYZ(count * 2 + 1, to.x, to.y, to.z);
+  const add = (from, to, brightness) => {
+    if (count >= MAX_SEGMENTS) return;
+    stringPositions.setXYZ(count * 2, from.x, from.y, from.z);
+    stringPositions.setXYZ(count * 2 + 1, to.x, to.y, to.z);
+    for (const end of [0, 1]) stringColors.setXYZ(count * 2 + end, tautColor.r * brightness, tautColor.g * brightness, tautColor.b * brightness);
     count++;
   };
   avatar.updateWorldMatrix(true, true);
-  const body = bodyStrandPoints.map(point => V().setFromMatrixPosition(point.matrixWorld));
-  body.forEach((point, i) => {
-    const lean = point.distanceToSquared(leftWinch) - point.distanceToSquared(rightWinch);
-    add((Math.abs(lean) < 0.6 ? i % 2 === 0 : lean < 0) ? leftWinch : rightWinch, point);
-  });
-  rooftopDrones.forEach((drone, i) => {
-    const from = fieldAnchorPoint(drone);
-    for (const k of DRONE_STRANDS[i]) add(from, body[k]);
+  chooseLatchPoints();
+  latch.time += dt;
+  const sources = [leftWinch, rightWinch, ...rooftopDrones.map(fieldAnchorPoint)];
+  const lift = 0.6 + player.load * 0.4;
+  const tension = [lift, lift, ...rooftopDrones.map(drone => clamp(0.5 + drone.userData.pull * 0.5, 0.18, 1))];
+  latch.points.forEach(({ source, point }, i) => {
+    const from = sources[source];
+    const end = point.parent.localToWorld(point.centre.clone());
+    // Strings let go and re-latch one after another, so most of them always hold.
+    const progress = clamp((latch.time - i * 0.012) / RELATCH_SECONDS, 0, 1);
+    if (progress < 1 && latch.previous[i]) {
+      const old = latch.previous[i].point;
+      end.lerp(old.parent.localToWorld(old.centre.clone()), 1 - progress * progress * (3 - 2 * progress));
+      end.addScaledVector(from.clone().sub(end).normalize(), Math.sin(progress * Math.PI) * 0.7);
+      add(from, end, 0.3);
+      return;
+    }
+    const split = end.clone().addScaledVector(from.clone().sub(end).normalize(), 0.45);
+    add(from, split, tension[source]);
+    for (const tip of point.fan) add(split, point.parent.localToWorld(tip.clone()), tension[source] * 0.7);
   });
   if (player.grabbed) {
-    const { mesh, r } = player.grabbed;
+    // 16 strings on a load: four to each corner of its top, and of the side faces the drones look at.
+    const { mesh, r, vel } = player.grabbed;
+    const strain = clamp(0.5 + vel.length() / 18, 0, 1);
     mesh.updateWorldMatrix(true, false);
-    const trolleyHook = fieldAnchorPoint(pulleyTrolley);
-    for (const x of CARGO_GRID) for (const z of CARGO_GRID) add(trolleyHook, mesh.localToWorld(V(x * r, r, z * r)));
-    // Each steering drone holds the corners of whichever side face it is looking at.
-    for (const drone of player.fieldAnchors.slice(1)) {
-      const from = fieldAnchorPoint(drone);
+    const corners = [-0.85 * r, 0.85 * r];
+    player.fieldAnchors.forEach((anchor, i) => {
+      const from = fieldAnchorPoint(anchor);
       const local = mesh.worldToLocal(from.clone());
       const alongX = Math.abs(local.x) > Math.abs(local.z);
       const face = Math.sign(alongX ? local.x : local.z) * r;
-      for (const u of [-0.8, 0.8]) for (const y of [-0.8, 0.8]) {
-        add(from, mesh.localToWorld(alongX ? V(face, y * r, u * r) : V(u * r, y * r, face)));
+      for (const u of corners) for (const v of corners) {
+        add(from, mesh.localToWorld(i === 0 ? V(u, r, v) : (alongX ? V(face, v, u) : V(u, v, face))), strain);
       }
-    }
+    });
   }
-  strandPositions.needsUpdate = true;
-  strands.geometry.setDrawRange(0, count * 2);
-  strands.material.opacity = 0.2 + player.load * 0.2;
+  stringPositions.needsUpdate = stringColors.needsUpdate = true;
+  stringGeometry.setDrawRange(0, count * 2);
+  controlStrings.material.opacity = 0.75;
 }
 const safetyStrings = [makeString(), makeString(), makeString(), makeString()];
 const padStrings = padPositions.map(() => makeString()); // ambient web flavor
@@ -745,14 +823,20 @@ function updateRooftopDrones(dt, now, drive) {
   const bridge = rightWinch.clone().sub(leftWinch);
   const bridgeLengthSq = Math.max(0.001, bridge.lengthSq());
   const focus = player.grabbed ? objectHookPoint(player.grabbed) : player.pos;
-  const travel = player.grabbed
+  // The winch follows a held load along the beam and parks in the middle otherwise.
+  const wanted = player.grabbed
     ? clamp(focus.clone().sub(leftWinch).dot(bridge) / bridgeLengthSq, 0.16, 0.84)
-    : 0.5 + Math.sin(now / 2400) * 0.08;
+    : 0.5;
+  const previousTravel = pulleyTrolley.userData.travel ?? wanted;
+  const travel = lerp(previousTravel, wanted, 1 - Math.exp(-6 * dt));
   pulleyTrolley.position.copy(leftWinch).lerp(rightWinch, travel);
   pulleyTrolley.position.y -= 0.16;
   pulleyTrolley.rotation.y = player.yaw;
   pulleyTrolley.userData.travel = travel;
-  for (const wheel of pulleyTrolley.userData.wheels) wheel.rotation.z += dt * 2.4;
+  for (const wheel of pulleyTrolley.userData.wheels) wheel.rotation.z -= (travel - previousTravel) * bridge.length() / 0.22;
+  carrierSpar.position.copy(leftWinch).lerp(rightWinch, 0.5);
+  carrierSpar.scale.y = bridge.length();
+  carrierSpar.quaternion.setFromUnitVectors(V(0, 1, 0), bridge.clone().normalize());
 
   const ahead = flatForward(), side = right();
   const tiltResponse = 1 - Math.exp(-10 * dt);
@@ -765,12 +849,14 @@ function updateRooftopDrones(dt, now, drive) {
     // The front drone moves out past a held load so the load stays inside the ring.
     const reach = (i === 0 && player.grabbed ? Math.max(DRONE_REACH, player.grabDistance + 5) : DRONE_REACH) + pull * DRONE_PULL_STEP;
     const offset = V().addScaledVector(side, x * reach).addScaledVector(ahead, z * reach);
-    const roof = supportSurfaceHeight(player.pos.clone().add(offset));
+    const roof = supportSurfaceHeight(player.pos.clone().add(offset), 4);
     offset.y = Math.max(i === 1 ? REAR_DRONE_HEIGHT : DRONE_HEIGHT, (roof ? roof + 1.6 : 1) - player.pos.y) + Math.sin(now / 470 + i * 2.1) * 0.1;
     // Smooth the station, not the world position, so the drones never trail behind the pilot.
     const station = drone.userData.station ??= offset.clone();
     station.lerp(offset, 1 - Math.exp(-8 * dt));
     drone.position.copy(player.pos).add(station);
+    const roofBelow = supportSurfaceHeight(drone.position);
+    if (roofBelow) drone.position.y = Math.max(drone.position.y, roofBelow + 1.2);
     drone.rotation.set(droneTilt.pitch, player.yaw, droneTilt.roll);
     drone.userData.halo.rotation.y += dt * (6 + i);
   });
@@ -821,6 +907,8 @@ function update(dt, now) {
       target.x += player.vel.x * 0.12; // cancels the follow lag, so the lift lines stay upright
       target.z += player.vel.z * 0.12;
       b.position.lerp(target, 1 - Math.exp(-8 * dt));
+      const roofBelow = supportSurfaceHeight(b.position, 2);
+      if (roofBelow) b.position.y = Math.max(b.position.y, roofBelow + CARRIER_ROOF_CLEARANCE);
       b.userData.safeAltitude = safeAltitude;
       b.rotation.y = player.yaw + Math.PI / 2;
     } else {
@@ -1047,7 +1135,6 @@ function update(dt, now) {
   // strings
   const leftWinch = blimpAnchor(carrierBlimps[0]);
   const rightWinch = blimpAnchor(carrierBlimps[1]);
-  updateString(carrierBridgeString, leftWinch, rightWinch, 0.99);
 
   const safetyAttachments = [
     suspensionAnchors.leftShoulder,
@@ -1068,26 +1155,9 @@ function update(dt, now) {
       line.visible = false;
     }
   });
-  // Front pulls at the chest, back at the hips, sides at the shoulders.
-  const harness = {};
-  for (const [name, anchor] of Object.entries(suspensionAnchors)) harness[name] = anchor.getWorldPosition(V());
-  const pullPoints = [
-    harness.leftShoulder.clone().lerp(harness.rightShoulder, 0.5),
-    harness.leftHip.clone().lerp(harness.rightHip, 0.5),
-    harness.leftShoulder,
-    harness.rightShoulder
-  ];
-  pullStrings.forEach((line, i) => {
-    const drone = rooftopDrones[i];
-    updateString(line, fieldAnchorPoint(drone), pullPoints[i], clamp(0.75 + drone.userData.pull * 0.25, 0.5, 1));
-  });
-  const liftTension = clamp(0.82 + player.load * 0.18, 0, 1);
-  // The blimps hold the pilot directly: each winch takes one shoulder and one hip.
-  [harness.leftShoulder, harness.leftHip, harness.rightShoulder, harness.rightHip].forEach((point, i) =>
-    updateString(liftStrings[i], i < 2 ? leftWinch : rightWinch, point, liftTension));
   // Spools turn by the line they pay out (+) or wind in (-), and glow while reeling.
   rooftopDrones.forEach((drone, i) => {
-    const length = fieldAnchorPoint(drone).distanceTo(pullPoints[i]);
+    const length = fieldAnchorPoint(drone).distanceTo(avatar.position);
     const prev = drone.userData.lineLength;
     const delta = prev === undefined || Math.abs(length - prev) > 6 ? 0 : length - prev;
     drone.userData.lineLength = length;
@@ -1095,25 +1165,13 @@ function update(dt, now) {
     const rate = dt > 0 ? Math.min(1, Math.abs(delta) / dt / 4) : 0;
     drone.userData.drumMat.emissiveIntensity = lerp(drone.userData.drumMat.emissiveIntensity, 0.6 + rate * 1.6, 1 - Math.pow(0.001, dt));
   });
-  if (player.grabbed) {
-    const o = player.grabbed;
-    const tension = clamp(0.35 + o.vel.length() / 18, 0, 1);
-    if (!player.fieldAnchors.length) player.fieldAnchors = telekinesisAnchorNodes();
-    grabStrings.forEach((s, i) => {
-      const anchor = player.fieldAnchors[i];
-      if (anchor) updateString(s, fieldAnchorPoint(anchor), objectHookPoint(o), clamp(tension + 0.12, 0, 1));
-      else s.visible = false;
-    });
-  } else {
-    grabStrings.forEach(s => s.visible = false);
-  }
   padStrings.forEach((s, i) => updateString(s, blimpAnchor(nearestBlimps(padPositions[i], 1)[0]), padPositions[i], 0.06));
-  updateStrands(leftWinch, rightWinch);
+  updateControlStrings(leftWinch, rightWinch, dt);
   // Reveal changes presentation only; the simulated load path remains the same.
-  for (const line of [...liftStrings, ...grabStrings, ...pullStrings, ...padStrings, carrierBridgeString, strands]) {
+  for (const line of [...padStrings, controlStrings]) {
     line.material.opacity *= experience.reveal ? 1 : 0.035;
   }
-  for (const craft of [...blimps, ...rooftopDrones, pulleyTrolley]) craft.visible = experience.reveal;
+  for (const craft of [...blimps, ...rooftopDrones, pulleyTrolley, carrierSpar]) craft.visible = experience.reveal;
 
   // highlight
   const target2 = player.grabbed ? null : nearestTeleTarget();
@@ -1221,17 +1279,15 @@ window.__hobmanDemo = {
   blimps,
   carrierBlimps,
   pulleyTrolley,
-  carrierBridgeString,
+  carrierSpar,
   safetySystem,
   heliumBladders,
   parachute,
   safetyStrings,
   tallestBuildingTop,
-  liftStrings,
-  grabStrings,
   rooftopDrones,
-  pullStrings,
-  strands,
+  controlStrings,
+  latch,
   droneAssistStrength: () => droneAssistStrength,
   towers,
   resolveTowerCollision,
