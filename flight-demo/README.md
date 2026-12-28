@@ -1,6 +1,6 @@
 # Hobman Industries Flight + Telekinesis Demo
 
-A playable browser demo served at https://hobmanindustries.com/flight-demo/. Two carrier blimps bear the weight. Four winch drones hold a box beneath them and tilt together, like one quadcopter, to pull the pilot along. Lifted cargo hangs from the same four points.
+A playable browser demo served at https://hobmanindustries.com/flight-demo/. Two carrier blimps bear the weight. Four winch drones sit well out to the front, back, left and right, just above the pilot, so their lines pull almost horizontally and movement starts straight away. Lifted cargo hangs from the trolley between the blimps and is steered by the drones. Dozens of fine strands spread the load over the pilot's body and limbs, and over the top and sides of a lifted object.
 
 This is a concept visualisation, not validated engineering or a human-flight safety model.
 
@@ -39,7 +39,7 @@ Lift the blue cargo cores onto the glowing pads. The demo is also a sandbox: aft
 
 - `index.html` — page/HUD
 - `styles.css` — Hobman Industries visual styling
-- `main.js`: three.js scene, flight, physics and telekinesis. Speeds are in `motion`; the drone box is in the `QUAD_*` constants
+- `main.js`: three.js scene, flight, physics and telekinesis. Speeds are in `motion`; the drone layout is in the `DRONE_*` constants
 - `preview.jpg`: image shown when the link is shared
 
 No npm install required. three.js loads from the jsDelivr CDN.
