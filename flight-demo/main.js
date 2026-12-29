@@ -18,7 +18,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const PLAYER_RADIUS = 0.55;
 const PLAYER_HALF_HEIGHT = 0.9;
 const CARRIER_SPREAD = 3.6; // close together, so the lift lines hang near vertical
-const CARRIER_ABOVE_AVATAR = 9;
+const CARRIER_ABOVE_AVATAR = 11.5;
 const CARRIER_ROOF_CLEARANCE = 3.2;
 const CHASE_DISTANCE = 8.6;
 const REVEAL_DISTANCE = 19; // far enough back to frame the blimps and side drones
@@ -445,26 +445,26 @@ function makeRooftopDrone(index) {
 const DRONE_STATIONS = [[0, 1], [0, -1], [-1, 0], [1, 0]];
 DRONE_STATIONS.forEach((_, i) => rooftopDrones.push(makeRooftopDrone(i)));
 
-// Travelling block on the taut carrier cable between the two blimps.
-// The blimps carry the weight; the drones below steer its vectors.
+// Beam and travelling winch between the two blimps. The blimps carry the weight; the drones
+// below steer it. Both stay thin and faint until something is being carried.
+const beamMetal = new THREE.MeshStandardMaterial({
+  color: 0x6f95ab, emissive: 0x1b4355, emissiveIntensity: 0.6,
+  metalness: 0.7, roughness: 0.35, transparent: true
+});
+const winchGlow = new THREE.MeshBasicMaterial({ color: 0x9ff3ff, transparent: true });
 function makePulleyTrolley() {
   const trolley = new THREE.Group();
-  const metal = new THREE.MeshStandardMaterial({
-    color: 0x9bc8df, emissive: 0x24586f, emissiveIntensity: 0.8,
-    metalness: 0.82, roughness: 0.25
-  });
-  const glow = new THREE.MeshBasicMaterial({ color: 0x9ff3ff });
   trolley.userData.wheels = [];
   for (const x of [-0.28, 0.28]) {
-    const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.055, 8, 24), metal);
+    const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.04, 8, 24), beamMetal);
     wheel.position.x = x;
     trolley.add(wheel);
     trolley.userData.wheels.push(wheel);
   }
-  const frame = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.16, 0.18), metal);
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.08, 0.12), beamMetal);
   frame.position.y = -0.2;
   trolley.add(frame);
-  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.045, 8, 20), glow);
+  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.035, 8, 20), winchGlow);
   hook.position.y = -0.5;
   trolley.add(hook);
   trolley.userData.hook = trolley.userData.fieldPoint = hook;
@@ -574,8 +574,8 @@ function updateString(line, from, to, tension) {
 }
 // Beam between the blimps. A slack cable here would pull them together under load.
 const carrierSpar = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.07, 0.07, 1, 8),
-  new THREE.MeshStandardMaterial({ color: 0x9bc8df, emissive: 0x24586f, emissiveIntensity: 0.8, metalness: 0.6, roughness: 0.35 })
+  new THREE.CylinderGeometry(0.028, 0.028, 1, 8),
+  beamMetal
 );
 scene.add(carrierSpar);
 
@@ -828,12 +828,17 @@ function updateRooftopDrones(dt, now, drive) {
     ? clamp(focus.clone().sub(leftWinch).dot(bridge) / bridgeLengthSq, 0.16, 0.84)
     : 0.5;
   const previousTravel = pulleyTrolley.userData.travel ?? wanted;
+  const working = lerp(pulleyTrolley.userData.working ?? 0, player.grabbed ? 1 : 0, 1 - Math.exp(-6 * dt));
+  pulleyTrolley.userData.working = working;
+  pulleyTrolley.scale.setScalar(lerp(0.4, 0.65, working));
+  beamMetal.opacity = lerp(0.4, 0.9, working);
+  winchGlow.opacity = lerp(0.12, 0.9, working);
   const travel = lerp(previousTravel, wanted, 1 - Math.exp(-6 * dt));
   pulleyTrolley.position.copy(leftWinch).lerp(rightWinch, travel);
-  pulleyTrolley.position.y -= 0.16;
+  pulleyTrolley.position.y -= 0.08;
   pulleyTrolley.rotation.y = player.yaw;
   pulleyTrolley.userData.travel = travel;
-  for (const wheel of pulleyTrolley.userData.wheels) wheel.rotation.z -= (travel - previousTravel) * bridge.length() / 0.22;
+  for (const wheel of pulleyTrolley.userData.wheels) wheel.rotation.z -= (travel - previousTravel) * bridge.length() / (0.22 * pulleyTrolley.scale.x);
   carrierSpar.position.copy(leftWinch).lerp(rightWinch, 0.5);
   carrierSpar.scale.y = bridge.length();
   carrierSpar.quaternion.setFromUnitVectors(V(0, 1, 0), bridge.clone().normalize());
