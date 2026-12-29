@@ -9,7 +9,7 @@
   <meta property="og:url" content="https://hobmanindustries.com/flight-demo/" />
   <meta property="og:title" content="Flight + Telekinesis Demo | Hobman Industries" />
   <meta property="og:description" content="Fly and move objects with near-invisible threads in this playable browser demo. A concept visualisation, not validated engineering." />
-  <meta property="og:image" content="https://hobmanindustries.com/flight-demo/preview.jpg?v=5" />
+  <meta property="og:image" content="https://hobmanindustries.com/flight-demo/preview.jpg?v=6" />
   <meta property="og:image:alt" content="A figure in green held up by two blimps, with drones out to each side pulling on thin glowing threads" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="data:," />
@@ -35,7 +35,7 @@
     <button id="revealWeb" type="button" aria-pressed="true">Hide mechanism</button>
     <button id="restart" type="button">Reset</button>
     <output id="telemetry" aria-label="Flight telemetry"></output>
-    <p id="mechanismNote">Illustrative load path: blimps hold you up → four outlying drones pull you sideways → harness / object. Brightness shows relative load, not measured force.</p>
+    <p id="mechanismNote">Illustrative load path: blimps hold you up → four outlying drones pull you sideways → harness / object. Buildings can block a drone’s line, which weakens the pull. Brightness shows relative load, not measured force.</p>
   </nav>
 
   <div id="reticle">◇</div>
@@ -50,7 +50,7 @@
     E or Right Mouse: grab / release the highlighted object<br />
     Mouse wheel / Q and C: bring object closer / further<br />
     Left Mouse: push an object, or throw the one you hold<br />
-    Blimps carry the weight. Four winch drones, out to the front, back, left and right, pull you sideways. 24 strings hold your body, letting go and re-attaching as your pose changes, and 16 hold what you lift<br />
+    Blimps carry the weight. Four winch drones, far out to the front, back, left and right, pull you sideways. Near a building they climb over it or swing round it, and a blocked line lets go. 24 strings hold your body, letting go and re-attaching as your pose changes, and 16 hold what you lift<br />
     F: test the fall arrest (helium bladders and parachute)<br />
     P: change flight style &middot; V: hide / reveal mechanism<br />
     I: invert mouse look &middot; R: restart
@@ -122,6 +122,6 @@
     })();
   </script>
 
-  <script type="module" src="./main.js?v=28"></script>
+  <script type="module" src="./main.js?v=29"></script>
 </body>
 </html>

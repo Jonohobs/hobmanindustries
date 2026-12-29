@@ -18,15 +18,22 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const PLAYER_RADIUS = 0.55;
 const PLAYER_HALF_HEIGHT = 0.9;
 const CARRIER_SPREAD = 3.6; // close together, so the lift lines hang near vertical
-const CARRIER_ABOVE_AVATAR = 14; // well beyond the drones' 10, so they read as further away
+const CARRIER_ABOVE_AVATAR = 14;
 const CARRIER_ROOF_CLEARANCE = 3.2;
 const CHASE_DISTANCE = 8.6;
-const REVEAL_DISTANCE = 19; // far enough back to frame the blimps and side drones
-// The blimps lift. Four winch drones sit well out to the front, back, left and right,
-// barely above the pilot, so their lines pull almost horizontally.
-const DRONE_REACH = 10;
-const DRONE_HEIGHT = 1.2;
-const REAR_DRONE_HEIGHT = -0.6; // lower, to stay under the chase camera's line of sight
+const REVEAL_DISTANCE = 24; // far enough back to frame the blimps and side drones
+// The blimps lift. Four winch drones sit far out to the front, back, left and right, small as
+// distant birds and barely above the pilot, so their lines pull almost horizontally.
+const DRONE_REACH = 30;
+const DRONE_HEIGHT = 2;
+const DRONE_SCALE = 1.4;
+// Buildings get in the way: a drone climbs or swings round to keep its line clear, and lets go
+// when neither works.
+const LINE_CLEARANCE = 0.4;
+const DRONE_MAX_CLIMB_ANGLE = 0.85; // steeper than this, a line can't pull usefully sideways
+const DRONE_CLIMB_SPEED = 32;
+const DRONE_SWING_SPEED = 1.2; // radians a second
+const DRONE_SWINGS = [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05];
 const DRONE_PULL_STEP = 1.6; // extra reach of the drone doing the pulling
 const DRONE_MAX_PITCH = 0.42;
 const DRONE_MAX_ROLL = 0.3;
@@ -44,7 +51,7 @@ function syncExperience() {
   document.getElementById('revealWeb').setAttribute('aria-pressed', String(experience.reveal));
   document.getElementById('revealWeb').textContent = experience.reveal ? 'Hide mechanism' : 'Reveal mechanism';
   mechanismNote.textContent = experience.reveal
-    ? 'Illustrative load path: blimps hold you up → four outlying drones pull you sideways → harness / object. Brightness shows relative load, not measured force.'
+    ? 'Illustrative load path: blimps hold you up → four outlying drones pull you sideways → harness / object. Buildings can block a drone’s line, which weakens the pull. Brightness shows relative load, not measured force.'
     : 'Hover, climb, then soar. Reveal the mechanism to see the hidden load path.';
 }
 document.getElementById('flightStyle').onclick = () => { experience.style = experience.style === 'pan' ? 'hero' : 'pan'; syncExperience(); };
@@ -196,9 +203,9 @@ const blimps = [];
 for (let i = 0; i < 5; i++) {
   const b = makeBlimp(i < 2);
   const a = (i / 5) * TAU;
-  if (i < 2) b.scale.setScalar(1.35);
+  if (i < 2) b.scale.setScalar(1.6);
   b.userData.orbit = i < 2
-    ? { role: 'carrier', side: i === 0 ? -1 : 1, lead: 5, bob: i * Math.PI }
+    ? { role: 'carrier', side: i === 0 ? -1 : 1, bob: i * Math.PI }
     : { role: 'patrol', a, r: 31 + (i % 3) * 10, y: 44 + (i % 2) * 7, speed: 0.018 + i * 0.004, bob: i * 1.7 };
   scene.add(b);
   blimps.push(b);
@@ -437,13 +444,15 @@ function makeRooftopDrone(index) {
   drone.add(beacon);
   drone.userData.fieldPoint = fieldPoint;
   drone.rotation.order = 'YXZ'; // heading first, then the shared formation tilt
-  drone.scale.setScalar(2.1); // big enough that the spool reads as a winch from the flyer's view
+  drone.scale.setScalar(DRONE_SCALE);
+  Object.assign(drone.userData, { swing: 0, swung: 0, grip: 1, loadGrip: 1, clearFor: 1, connected: true });
   scene.add(drone);
   return drone;
 }
-// Stations as [side, ahead]: front, back, left, right.
-const DRONE_STATIONS = [[0, 1], [0, -1], [-1, 0], [1, 0]];
-DRONE_STATIONS.forEach((_, i) => rooftopDrones.push(makeRooftopDrone(i)));
+// Station bearings from straight ahead, positive to the right: front, back, left, right.
+// The side pair sits a little forward, where the camera can see it.
+const DRONE_BEARINGS = [0, Math.PI, -1.32, 1.32];
+DRONE_BEARINGS.forEach((_, i) => rooftopDrones.push(makeRooftopDrone(i)));
 
 // Beam and travelling winch between the two blimps. The blimps carry the weight; the drones
 // below steer it. The winch stays small and dim until something is being carried.
@@ -661,6 +670,11 @@ function updateControlStrings(leftWinch, rightWinch, dt) {
   latch.points.forEach(({ source, point }, i) => {
     const from = sources[source];
     const end = point.parent.localToWorld(point.centre.clone());
+    const grip = source < 2 ? 1 : rooftopDrones[source - 2].userData.grip;
+    if (grip < 0.97) { // let go: the line reels back to its drone
+      if (grip > 0.03) add(from, end.lerp(from, 1 - grip), 0.3);
+      return;
+    }
     // Strings let go and re-latch one after another, so most of them always hold.
     const progress = clamp((latch.time - i * 0.012) / RELATCH_SECONDS, 0, 1);
     if (progress < 1 && latch.previous[i]) {
@@ -682,6 +696,7 @@ function updateControlStrings(leftWinch, rightWinch, dt) {
     const corners = [-0.85 * r, 0.85 * r];
     player.fieldAnchors.forEach((anchor, i) => {
       const from = fieldAnchorPoint(anchor);
+      if ((anchor.userData.loadGrip ?? 1) < 0.5) return;
       const local = mesh.worldToLocal(from.clone());
       const alongX = Math.abs(local.x) > Math.abs(local.z);
       const face = Math.sign(alongX ? local.x : local.z) * r;
@@ -847,24 +862,108 @@ function updateRooftopDrones(dt, now, drive) {
   const tiltResponse = 1 - Math.exp(-10 * dt);
   droneTilt.pitch = lerp(droneTilt.pitch, drive.ahead * DRONE_MAX_PITCH, tiltResponse);
   droneTilt.roll = lerp(droneTilt.roll, drive.side * DRONE_MAX_ROLL, tiltResponse);
+  const pilotYaw = Math.atan2(ahead.x, ahead.z);
   rooftopDrones.forEach((drone, i) => {
-    const [x, z] = DRONE_STATIONS[i];
-    const pull = Math.max(0, x * drive.side + z * drive.ahead);
-    drone.userData.pull = pull - Math.max(0, -(x * drive.side + z * drive.ahead));
-    // The front drone moves out past a held load so the load stays inside the ring.
-    const reach = (i === 0 && player.grabbed ? Math.max(DRONE_REACH, player.grabDistance + 5) : DRONE_REACH) + pull * DRONE_PULL_STEP;
-    const offset = V().addScaledVector(side, x * reach).addScaledVector(ahead, z * reach);
-    const roof = supportSurfaceHeight(player.pos.clone().add(offset), 4);
-    offset.y = Math.max(i === 1 ? REAR_DRONE_HEIGHT : DRONE_HEIGHT, (roof ? roof + 1.6 : 1) - player.pos.y) + Math.sin(now / 470 + i * 2.1) * 0.1;
+    const data = drone.userData;
+    const command = Math.sin(DRONE_BEARINGS[i]) * drive.side + Math.cos(DRONE_BEARINGS[i]) * drive.ahead;
+    data.pull = command;
+    const reach = DRONE_REACH + Math.max(0, command) * DRONE_PULL_STEP;
+    // Compare going over a building with going round it, a moment ahead of where the pilot is.
+    const from = player.pos.clone().addScaledVector(player.vel, 0.25);
+    let best = null;
+    for (const swing of DRONE_SWINGS) {
+      const heading = pilotYaw - DRONE_BEARINGS[i] - swing;
+      const x = Math.sin(heading) * reach, z = Math.cos(heading) * reach;
+      const end = V(from.x + x, 0, from.z + z);
+      const roof = supportSurfaceHeight(end, 4);
+      const height = Math.max(player.pos.y + DRONE_HEIGHT, roof ? roof + 1.6 : 1, lineHeightOver(player.pos, player.pos.x + x, player.pos.z + z), lineHeightOver(from, end.x, end.z));
+      const climb = Math.atan2(height - player.pos.y, reach);
+      if (climb > DRONE_MAX_CLIMB_ANGLE) continue;
+      const cost = Math.abs(swing) + climb * 1.2 - (swing === data.swing ? 0.25 : 0);
+      if (!best || cost < best.cost) best = { swing, height, cost };
+    }
+    data.swing = best ? best.swing : 0;
+    data.swung += clamp(data.swing - data.swung, -DRONE_SWING_SPEED * dt, DRONE_SWING_SPEED * dt);
+    const heading = pilotYaw - DRONE_BEARINGS[i] - data.swung;
+    const height = (best ? best.height : player.pos.y + reach * 0.5) - player.pos.y;
     // Smooth the station, not the world position, so the drones never trail behind the pilot.
-    const station = drone.userData.station ??= offset.clone();
-    station.lerp(offset, 1 - Math.exp(-8 * dt));
-    drone.position.copy(player.pos).add(station);
+    data.heading ??= heading;
+    data.reach ??= reach;
+    data.height ??= height;
+    const turn = heading - data.heading;
+    data.heading += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-5 * dt));
+    data.reach = lerp(data.reach, reach, 1 - Math.exp(-8 * dt));
+    const climb = (height - data.height) * (1 - Math.exp(-(height > data.height ? 6 : 2.5) * dt));
+    data.height += clamp(climb, -DRONE_CLIMB_SPEED * dt, DRONE_CLIMB_SPEED * dt);
+    drone.position.copy(player.pos).add(V(
+      Math.sin(data.heading) * data.reach,
+      data.height + Math.sin(now / 470 + i * 2.1) * 0.1,
+      Math.cos(data.heading) * data.reach
+    ));
     const roofBelow = supportSurfaceHeight(drone.position);
     if (roofBelow) drone.position.y = Math.max(drone.position.y, roofBelow + 1.2);
+    // A line that meets a building lets go at once, and re-attaches after a moment in the clear.
+    const clear = lineIsClear(player.pos, drone.position);
+    data.clearFor = clear ? data.clearFor + dt : 0;
+    data.connected = data.clearFor > 0.25;
+    data.grip = lerp(data.grip, data.connected ? 1 : 0, 1 - Math.exp(-(data.connected ? 7 : 14) * dt));
+    const loadClear = !player.grabbed || lineIsClear(focus, drone.position);
+    data.loadGrip = lerp(data.loadGrip, loadClear ? 1 : 0, 1 - Math.exp(-10 * dt));
     drone.rotation.set(droneTilt.pitch, player.yaw, droneTilt.roll);
-    drone.userData.halo.rotation.y += dt * (6 + i);
+    data.halo.rotation.y += dt * (6 + i);
   });
+}
+// How much of the usual sideways pull the attached drones can give in a horizontal direction, 0..1.
+function dronePull(direction) {
+  let pull = 0;
+  for (const drone of rooftopDrones) {
+    const line = drone.position.clone().sub(player.pos).normalize();
+    pull += Math.max(0, line.x * direction.x + line.z * direction.z) * drone.userData.grip;
+  }
+  return clamp(pull / 0.95, 0, 1);
+}
+// Where a straight ground track crosses each building, as fractions of its length.
+function* buildingCrossings(from, toX, toZ) {
+  const dx = toX - from.x, dz = toZ - from.z;
+  for (const tower of buildingTowers) {
+    let enter = 0, leave = 1;
+    for (const [start, delta, centre] of [[from.x, dx, tower.x], [from.z, dz, tower.z]]) {
+      const low = centre - tower.w - 0.2 - start, high = centre + tower.w + 0.2 - start;
+      if (Math.abs(delta) < 1e-6) { if (low > 0 || high < 0) enter = 2; continue; }
+      enter = Math.max(enter, Math.min(low / delta, high / delta));
+      leave = Math.min(leave, Math.max(low / delta, high / delta));
+    }
+    if (enter < leave) yield { top: tower.h, enter, leave };
+  }
+}
+// Lowest height for the far end of a line that keeps the whole line above the roofs it crosses.
+function lineHeightOver(from, toX, toZ) {
+  let height = 0;
+  for (const { top, enter, leave } of buildingCrossings(from, toX, toZ)) {
+    const rise = top + LINE_CLEARANCE - from.y;
+    height = Math.max(height, from.y + rise / Math.max(1e-3, rise > 0 ? enter : leave));
+  }
+  return height;
+}
+function lineIsClear(from, to) {
+  for (const { top, enter, leave } of buildingCrossings(from, to.x, to.z)) {
+    if (Math.min(lerp(from.y, to.y, enter), lerp(from.y, to.y, leave)) < top) return false;
+  }
+  return true;
+}
+// Blimp stations over the pilot as [ahead, side], best first. The later ones keep the lift lines
+// off a wall beside or in front of the pilot.
+const CARRIER_STATIONS = [[5, 0], [0, 0], [-5, 0], [0, -5], [0, 5], [-5, -5], [-5, 5]];
+const carrierOffset = { ahead: 5, side: 0 };
+function updateCarrierStation(dt, altitude) {
+  const ahead = flatForward(), side = right();
+  const clear = CARRIER_STATIONS.find(([a, b]) => [-1, 1].every(end => {
+    const winch = player.pos.clone().addScaledVector(ahead, a).addScaledVector(side, b + end * CARRIER_SPREAD).setY(altitude - 2);
+    return lineIsClear(player.pos, winch);
+  })) ?? CARRIER_STATIONS[0];
+  const blend = 1 - Math.exp(-9 * dt);
+  carrierOffset.ahead = lerp(carrierOffset.ahead, clear[0], blend);
+  carrierOffset.side = lerp(carrierOffset.side, clear[1], blend);
 }
 function supportSurfaceHeight(position, padding = 1.2) {
   let top = 0;
@@ -896,18 +995,19 @@ function update(dt, now) {
   if (pressed.has('KeyV')) document.getElementById('revealWeb').click();
   if (keys.has('KeyQ')) player.grabDistance = Math.max(3, player.grabDistance - dt * 5);
   if (keys.has('KeyC')) player.grabDistance = Math.min(16, player.grabDistance + dt * 5);
+  // Only climb for roofs nearby, so the blimps stay low enough to see.
+  const safeAltitude = Math.max(
+    player.pos.y + CARRIER_ABOVE_AVATAR,
+    supportSurfaceHeight(player.pos, 12) + CARRIER_ROOF_CLEARANCE
+  );
+  updateCarrierStation(dt, safeAltitude);
   // blimps drift + bob
   for (const b of blimps) {
     const o = b.userData.orbit;
     if (o.role === 'carrier') {
-      const safeAltitude = Math.max(
-        player.pos.y + CARRIER_ABOVE_AVATAR,
-        // Only climb for roofs nearby, so the blimps stay low enough to see.
-        supportSurfaceHeight(player.pos, 12) + CARRIER_ROOF_CLEARANCE
-      );
       const target = player.pos.clone()
-        .addScaledVector(right(), o.side * CARRIER_SPREAD)
-        .addScaledVector(flatForward(), o.lead)
+        .addScaledVector(right(), o.side * CARRIER_SPREAD + carrierOffset.side)
+        .addScaledVector(flatForward(), carrierOffset.ahead)
         .setY(safeAltitude + Math.sin(now / 1500 + o.bob) * 0.18);
       target.x += player.vel.x * 0.12; // cancels the follow lag, so the lift lines stay upright
       target.z += player.vel.z * 0.12;
@@ -948,9 +1048,15 @@ function update(dt, now) {
   if (braking) acc.set(0, 0, 0);
   // Velocity response gives a gentle takeoff and settles to a hover at any height.
   // The drones pull sideways straight away; the blimps change height more gently.
-  const pullBlend = 1 - Math.exp(-motion.pull * dt);
-  player.vel.x = lerp(player.vel.x, acc.x, pullBlend);
-  player.vel.z = lerp(player.vel.z, acc.z, pullBlend);
+  // With a line blocked by a building, the pull that way is slower and weaker.
+  const wantedPull = V(acc.x, 0, acc.z);
+  const driving = wantedPull.length() > 0.1;
+  if (!driving) wantedPull.set(-player.vel.x, 0, -player.vel.z);
+  const available = dronePull(wantedPull.normalize());
+  const pullBlend = 1 - Math.exp(-motion.pull * lerp(0.25, 1, available) * dt);
+  const topPull = driving ? lerp(0.35, 1, available) : 1;
+  player.vel.x = lerp(player.vel.x, acc.x * topPull, pullBlend);
+  player.vel.z = lerp(player.vel.z, acc.z * topPull, pullBlend);
   player.vel.y = lerp(player.vel.y, acc.y, 1 - Math.exp(-(braking ? motion.brake : motion.response) * dt));
   player.pos.addScaledVector(player.vel, dt);
   player.pos.y = clamp(player.pos.y, 1.5, motion.maxHeight);
@@ -1093,7 +1199,8 @@ function update(dt, now) {
     const target = player.pos.clone().addScaledVector(forward(), player.grabDistance);
     target.y = clamp(target.y, o.r + 0.1, pulleyTrolley.position.y - 4);
     const spring = target.sub(objectHookPoint(o));
-    o.vel.addScaledVector(spring, 14 * dt).multiplyScalar(Math.exp(-6 * dt));
+    const steady = player.fieldAnchors.reduce((sum, anchor) => sum + (anchor.userData.loadGrip ?? 1), 0) / player.fieldAnchors.length;
+    o.vel.addScaledVector(spring, 14 * lerp(0.3, 1, steady) * dt).multiplyScalar(Math.exp(-6 * dt));
     // Held on all sides, the load turns to face you instead of spinning and winding its strands.
     const turn = 4 * (player.yaw - o.mesh.rotation.y);
     o.mesh.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) / 4 * (1 - Math.exp(-6 * dt));
@@ -1253,7 +1360,7 @@ function update(dt, now) {
   camera.fov = lerp(camera.fov, 64 + clamp(player.vel.length() / 36, 0, 1) * 12, 1 - Math.exp(-3 * dt));
   camera.updateProjectionMatrix();
   const aim = player.grabbed || target2;
-  telemetry.textContent = `${Math.round(player.vel.length())} u/s · ${player.pos.y.toFixed(1)} u altitude · ${aim ? aim.name : 'Aim at a core'} · ${objects.filter(o => o.scored).length}/3`;
+  telemetry.textContent = `${Math.round(player.vel.length())} u/s · ${player.pos.y.toFixed(1)} u high · ${rooftopDrones.filter(drone => drone.userData.connected).length}/4 lines · ${aim ? aim.name : 'Aim at a core'} · ${objects.filter(o => o.scored).length}/3`;
 
   const done = objects.filter(o => o.scored).length;
   if (done === 3) statusEl.textContent = 'All cargo cores secured. Free-flight sandbox unlocked — throw debris around.';
@@ -1293,6 +1400,8 @@ window.__hobmanDemo = {
   rooftopDrones,
   controlStrings,
   latch,
+  dronePull,
+  lineIsClear,
   droneAssistStrength: () => droneAssistStrength,
   towers,
   resolveTowerCollision,
