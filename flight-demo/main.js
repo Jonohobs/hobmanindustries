@@ -18,7 +18,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const PLAYER_RADIUS = 0.55;
 const PLAYER_HALF_HEIGHT = 0.9;
 const CARRIER_SPREAD = 3.6; // close together, so the lift lines hang near vertical
-const CARRIER_ABOVE_AVATAR = 11.5;
+const CARRIER_ABOVE_AVATAR = 14; // well beyond the drones' 10, so they read as further away
 const CARRIER_ROOF_CLEARANCE = 3.2;
 const CHASE_DISTANCE = 8.6;
 const REVEAL_DISTANCE = 19; // far enough back to frame the blimps and side drones
@@ -196,9 +196,9 @@ const blimps = [];
 for (let i = 0; i < 5; i++) {
   const b = makeBlimp(i < 2);
   const a = (i / 5) * TAU;
-  if (i < 2) b.scale.setScalar(1.5);
+  if (i < 2) b.scale.setScalar(1.35);
   b.userData.orbit = i < 2
-    ? { role: 'carrier', side: i === 0 ? -1 : 1, lead: 3.5, bob: i * Math.PI }
+    ? { role: 'carrier', side: i === 0 ? -1 : 1, lead: 5, bob: i * Math.PI }
     : { role: 'patrol', a, r: 31 + (i % 3) * 10, y: 44 + (i % 2) * 7, speed: 0.018 + i * 0.004, bob: i * 1.7 };
   scene.add(b);
   blimps.push(b);
@@ -446,9 +446,9 @@ const DRONE_STATIONS = [[0, 1], [0, -1], [-1, 0], [1, 0]];
 DRONE_STATIONS.forEach((_, i) => rooftopDrones.push(makeRooftopDrone(i)));
 
 // Beam and travelling winch between the two blimps. The blimps carry the weight; the drones
-// below steer it. Both stay thin and faint until something is being carried.
+// below steer it. The winch stays small and dim until something is being carried.
 const beamMetal = new THREE.MeshStandardMaterial({
-  color: 0x6f95ab, emissive: 0x1b4355, emissiveIntensity: 0.6,
+  color: 0x9bc8df, emissive: 0x24586f, emissiveIntensity: 0.8,
   metalness: 0.7, roughness: 0.35, transparent: true
 });
 const winchGlow = new THREE.MeshBasicMaterial({ color: 0x9ff3ff, transparent: true });
@@ -574,7 +574,7 @@ function updateString(line, from, to, tension) {
 }
 // Beam between the blimps. A slack cable here would pull them together under load.
 const carrierSpar = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.028, 0.028, 1, 8),
+  new THREE.CylinderGeometry(0.05, 0.05, 1, 8),
   beamMetal
 );
 scene.add(carrierSpar);
@@ -831,8 +831,8 @@ function updateRooftopDrones(dt, now, drive) {
   const working = lerp(pulleyTrolley.userData.working ?? 0, player.grabbed ? 1 : 0, 1 - Math.exp(-6 * dt));
   pulleyTrolley.userData.working = working;
   pulleyTrolley.scale.setScalar(lerp(0.4, 0.65, working));
-  beamMetal.opacity = lerp(0.4, 0.9, working);
-  winchGlow.opacity = lerp(0.12, 0.9, working);
+  beamMetal.opacity = lerp(0.75, 0.95, working);
+  winchGlow.opacity = lerp(0.3, 0.9, working);
   const travel = lerp(previousTravel, wanted, 1 - Math.exp(-6 * dt));
   pulleyTrolley.position.copy(leftWinch).lerp(rightWinch, travel);
   pulleyTrolley.position.y -= 0.08;
