@@ -105,7 +105,7 @@ html, body {
   line-height: 1.45;
 }
 #help { bottom: 20px; transition: opacity .25s ease, transform .25s ease; }
-#help.load-active { opacity: 0; transform: translateX(24px); }
+#help.load-active { opacity: 0; pointer-events: none; transform: translateX(24px); }
 #mission { top: 20px; color: #aedaff; }
 #help b { color: #7eb8ff; letter-spacing: .08em; }
 
