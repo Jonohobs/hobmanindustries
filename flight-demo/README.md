@@ -20,7 +20,7 @@ Open: http://127.0.0.1:8799/flight-demo/
 - W: fast forward (follows your gaze in Superman mode)
 - S: slow reverse (quick in Superman mode)
 - A / D: strafe
-- Up / Down arrows, or Space / Left Ctrl: ascend / descend
+- Up / Down arrows, or Space / Z: ascend / descend
 - Shift: boost (forward and vertical only)
 - X: brake to hover
 - E or Right Mouse: grab / release the highlighted object
