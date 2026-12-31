@@ -108,6 +108,11 @@ html, body {
 #help.load-active { opacity: 0; pointer-events: none; transform: translateX(24px); }
 #mission { top: 20px; color: #aedaff; }
 #help b { color: #7eb8ff; letter-spacing: .08em; }
+#help { width: auto; max-width: min(340px, calc(100vw - 40px)); }
+#help .help-more { display: none; margin-top: 8px; }
+#help.open .help-more { display: block; }
+#help button { margin-top: 8px; border: 1px solid #547894; border-radius: 8px; background: #0b2030ed; color: #ddf6ff; padding: 6px 10px; font: 12px system-ui; cursor: pointer; }
+#help .help-key { color: #89b8e7; font-size: 12px; }
 
 #touchControls { display: none; }
 

@@ -41,19 +41,18 @@
   <div id="reticle">◇</div>
 
   <div id="help">
-    <b>Playable controls</b><br />
-    Mouse: look around<br />
-    W: fast forward &middot; S: slow reverse &middot; A / D: strafe<br />
-    Superman mode: W follows your gaze, and S is quick<br />
-    ↑ / ↓ (or Space / Left Ctrl): fly up / down<br />
-    Shift: boost (forward / up / down) &middot; X: brake to hover<br />
-    E or Right Mouse: grab / release the highlighted object<br />
-    Mouse wheel / Q and C: bring object closer / further<br />
-    Left Mouse: push an object, or throw the one you hold<br />
-    Blimps carry the weight. Four winch drones, far out to the front, back, left and right, pull you sideways. Near a building they climb over it or swing round it, and a blocked line lets go. 24 strings hold your body, letting go and re-attaching as your pose changes, and 16 hold what you lift<br />
-    F: test the fall arrest (helium bladders and parachute)<br />
-    P: change flight style &middot; V: hide / reveal mechanism<br />
-    I: invert mouse look &middot; R: restart
+    <b>W A S D</b> fly &middot; <b>Mouse</b> look<br />
+    <b>&uarr; / &darr;</b> up / down &middot; <b>Shift</b> faster<br />
+    <b>E</b> pick up or let go
+    <div class="help-more">
+      Space / Z: also up / down &middot; X: stop and hover<br />
+      Left click: push, or throw what you hold<br />
+      Right click: also picks up or lets go<br />
+      Mouse wheel or Q / C: bring it closer / further<br />
+      P: Peter Pan or Superman flight &middot; V: hide or show the mechanism<br />
+      F: test the fall arrest &middot; I: invert the mouse &middot; R: reset
+    </div>
+    <button id="helpToggle" type="button" aria-expanded="false">All controls</button> <span class="help-key">H</span>
   </div>
 
   <div id="mission">
@@ -67,7 +66,7 @@
     <div class="touch-actions">
       <button type="button" data-hold="Space" aria-label="Ascend">UP</button>
       <button type="button" data-press="KeyE" aria-label="Lift or release cargo">LIFT</button>
-      <button type="button" data-hold="ControlLeft" aria-label="Descend">DOWN</button>
+      <button type="button" data-hold="KeyZ" aria-label="Descend">DOWN</button>
       <button type="button" data-press="TouchPulse" aria-label="Pulse or throw cargo">PULSE</button>
       <button type="button" data-hold="ShiftLeft" class="touch-wide" aria-label="Boost">BOOST</button>
       <button type="button" data-hold="KeyX" class="touch-wide" aria-label="Brake to hover">HOVER</button>
