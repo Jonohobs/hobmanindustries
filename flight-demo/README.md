@@ -17,11 +17,9 @@ Open: http://127.0.0.1:8799/flight-demo/
 
 - Click canvas: capture mouse
 - Mouse: look
-- W: fast forward (follows your gaze in Superman mode)
-- S: slow reverse (quick in Superman mode)
-- A / D: strafe
+- W / A / S / D: fly. Peter Pan turns and flies head first whichever way you press, while the camera stays with the mouse. Superman keeps facing your gaze: A / D strafe and S reverses quickly
 - Up / Down arrows, or Space / Z: ascend / descend
-- Shift: boost (forward and vertical only)
+- Shift: boost (every way in Peter Pan mode; forward and vertical in Superman mode)
 - X: brake to hover
 - E or Right Mouse: grab / release the highlighted object
 - Mouse wheel, or Q / C: bring the object closer / further
