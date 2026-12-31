@@ -161,7 +161,7 @@ function showRigThroughBuildings(now) {
   glassTowerMat.emissive.copy(towerMat.emissive);
   glassTowerMat.opacity = 0.12;
   if (experience.reveal) {
-    const targets = [avatar.position, ...rooftopDrones.map(drone => drone.position)];
+    const targets = [avatar.position, ...rooftopDrones.map(drone => drone.position), ...carrierBlimps.map(blimp => blimp.position)];
     if (player.grabbed) targets.push(player.grabbed.mesh.position);
     for (const target of targets) {
       const ray = target.clone().sub(camera.position);
@@ -1352,8 +1352,8 @@ function update(dt, now) {
 
   liftBar.style.transform = `scaleX(${player.lift})`;
   fieldBar.style.transform = `scaleX(${player.field})`;
-  // The help panel would cover the right-hand drone, so it fades while you fly or carry.
-  helpEl.classList.toggle('load-active', !!player.grabbed || player.vel.length() > 3);
+  // The help panel would cover the right-hand drone, so it fades while you fly or carry, unless you opened the full list.
+  helpEl.classList.toggle('load-active', !helpEl.classList.contains('open') && (!!player.grabbed || player.vel.length() > 3));
   pressed.clear();
 
   // chase camera
@@ -1380,14 +1380,16 @@ function update(dt, now) {
   }
   camera.position.lerp(camPos, 1 - Math.pow(0.0001, dt));
   if (experience.reveal) {
+    // The camera trails a quick turn, so look along its own line to the pilot.
+    const view = avatar.position.clone().sub(camera.position).setY(0).normalize();
     // Tilt so the rear drone, lowest in view, and the blimps, highest, sit evenly in the picture.
-    const slope = point => Math.atan2(point.y - camera.position.y, Math.max(4, point.clone().sub(camera.position).dot(flat)));
+    const slope = point => Math.atan2(point.y - camera.position.y, Math.max(4, point.clone().sub(camera.position).dot(view)));
     const pilot = slope(avatar.position);
     const low = Math.min(pilot, slope(rooftopDrones[1].position)), high = Math.max(...carrierBlimps.map(b => slope(b.position) + 0.06));
     // Portrait screens sit it lower, clear of the panels.
     const wanted = clamp((low + high) / 2, pilot - 0.35, pilot + 0.35) + (camera.aspect < 1 ? 0.12 : 0);
     revealAim = lerp(revealAim, wanted, 1 - Math.exp(-5 * dt));
-    camera.lookAt(camera.position.clone().add(flat).add(V(0, Math.tan(revealAim), 0)));
+    camera.lookAt(camera.position.clone().add(view).add(V(0, Math.tan(revealAim), 0)));
   } else camera.lookAt(cameraTarget);
   showRigThroughBuildings(now);
   // The camera isn't in line with the pilot's gaze, so the marker goes where they are really aiming.
