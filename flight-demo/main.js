@@ -7,8 +7,6 @@ const fieldBar = document.getElementById('fieldBar');
 const helpEl = document.getElementById('help');
 if (matchMedia('(pointer: coarse)').matches) {
     statusEl.textContent = 'Left stick flies; drag right to look. LIFT grabs, PULSE throws, HOVER brakes.';
-    const missionEl = document.getElementById('mission');
-    if (missionEl) missionEl.textContent = missionEl.textContent.replace('press E to lift it', 'tap LIFT to lift it');
 }
 
 const TAU = Math.PI * 2;
@@ -156,6 +154,20 @@ glassTowerMat.depthWrite = false;
 const glassUntil = new Map();
 const reticle = document.getElementById('reticle');
 let revealAim = -0.15;
+// Whatever the window size, any panel that would sit over the pilot fades until they are clear of it.
+const panels = ['mission', 'hud', 'experience', 'help', 'mechanismNote'].map(id => document.getElementById(id));
+let panelCheck = 0;
+function keepPilotUncovered() {
+  if (panelCheck++ % 6) return;
+  const middle = avatar.position.clone().project(camera);
+  const x = (middle.x + 1) / 2 * innerWidth, y = (1 - middle.y) / 2 * innerHeight;
+  const reach = 1.5 * innerHeight / (2 * Math.tan(camera.fov * Math.PI / 360) * camera.position.distanceTo(avatar.position)) + 6;
+  for (const panel of panels) {
+    const box = panel.getBoundingClientRect();
+    const covered = Math.hypot(x - clamp(x, box.left, box.right), y - clamp(y, box.top, box.bottom)) < reach;
+    panel.classList.toggle('pilot-behind', covered);
+  }
+}
 function showRigThroughBuildings(now) {
   glassTowerMat.color.copy(towerMat.color);
   glassTowerMat.emissive.copy(towerMat.emissive);
@@ -1362,13 +1374,15 @@ function update(dt, now) {
   const halfWidth = Math.tan(camera.fov * Math.PI / 360) * camera.aspect;
   // Narrow screens need more distance to fit the left and right drones.
   const revealDistance = clamp(DRONE_REACH / (0.86 * halfWidth) - 7, REVEAL_DISTANCE, 118);
+  // Close up, narrow windows sit further back and more directly behind, clear of the panels at the side.
+  const tight = clamp((1.9 - camera.aspect) / 1.1, 0, 1);
   const elevation = REVEAL_ELEVATION - player.pitch * 0.12;
   let camPos = experience.reveal
     ? player.pos.clone().addScaledVector(flat, -Math.cos(elevation) * revealDistance).add(V(0, Math.sin(elevation) * revealDistance, 0))
-    : player.pos.clone().addScaledVector(forward(), -(CHASE_DISTANCE + player.vel.length() * 0.065)).addScaledVector(right(), 3.2).add(V(0, 4.8, 0));
+    : player.pos.clone().addScaledVector(forward(), -(CHASE_DISTANCE + player.vel.length() * 0.065) * (1 + 0.45 * tight)).addScaledVector(right(), 3.2 * (1 - 0.9 * tight)).add(V(0, 4.8, 0));
   camPos.y = Math.max(camPos.y, 1.2);
   const cameraTarget = avatar.position.clone().addScaledVector(forward(), 2.2);
-  if (player.grabbed) cameraTarget.lerp(objectHookPoint(player.grabbed), 0.24);
+  if (player.grabbed) cameraTarget.lerp(objectHookPoint(player.grabbed), 0.24 * (1 - 0.5 * tight));
   const cameraRay = camPos.clone().sub(cameraTarget);
   const desiredCameraDistance = cameraRay.length();
   cameraRay.normalize();
@@ -1394,6 +1408,7 @@ function update(dt, now) {
   showRigThroughBuildings(now);
   // The camera isn't in line with the pilot's gaze, so the marker goes where they are really aiming.
   camera.updateMatrixWorld();
+  keepPilotUncovered();
   const aimDistance = player.grabbed ? player.grabDistance : target2 ? target2.mesh.position.distanceTo(player.pos) : 12;
   const gaze = player.pos.clone().addScaledVector(forward(), aimDistance).project(camera);
   reticle.style.left = `${(gaze.x + 1) * 50}%`;

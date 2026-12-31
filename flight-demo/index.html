@@ -24,7 +24,7 @@
   <div id="hud">
     <div class="brand"><span>HOBMAN</span> INDUSTRIES</div>
     <div class="subtitle">THE INVISIBLE PULLEY / EXPERIENCE LAB</div>
-    <div id="status">Click to capture mouse. WASD move, ↑/↓ up/down, RMB or E grab, LMB pulse/throw.</div>
+    <div id="status">Click the view, then fly with W A S D.</div>
     <div class="meter"><span>Lift</span><b id="liftBar"></b></div>
     <div class="meter"><span>Field</span><b id="fieldBar"></b></div>
   </div>
@@ -35,8 +35,9 @@
     <button id="revealWeb" type="button" aria-pressed="true">Hide mechanism</button>
     <button id="restart" type="button">Reset</button>
     <output id="telemetry" aria-label="Flight telemetry"></output>
-    <p id="mechanismNote">Illustrative load path: blimps hold you up → four outlying drones pull you sideways → harness / object. Buildings can block a drone’s line, which weakens the pull. Brightness shows relative load, not measured force.</p>
   </nav>
+
+  <p id="mechanismNote">Illustrative load path: blimps hold you up → four outlying drones pull you sideways → harness / object. Buildings can block a drone’s line, which weakens the pull. Brightness shows relative load, not measured force.</p>
 
   <div id="reticle">◇</div>
 
@@ -56,7 +57,8 @@
   </div>
 
   <div id="mission">
-    Aim at a glowing object, press E to lift it, then look to guide it. Place the three blue cores on the green pads. This is a concept visualisation, not validated engineering or a human-flight safety model.
+    <b>Goal:</b> put the three blue cores on the green pads.
+    <small>A concept, not validated engineering or a human-flight safety model.</small>
   </div>
 
   <div id="touchControls" aria-label="Touch flight controls">
