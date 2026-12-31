@@ -9,11 +9,11 @@
   <meta property="og:url" content="https://hobmanindustries.com/flight-demo/" />
   <meta property="og:title" content="Flight + Telekinesis Demo | Hobman Industries" />
   <meta property="og:description" content="Fly and move objects with near-invisible threads in this playable browser demo. A concept visualisation, not validated engineering." />
-  <meta property="og:image" content="https://hobmanindustries.com/flight-demo/preview.jpg?v=4" />
+  <meta property="og:image" content="https://hobmanindustries.com/flight-demo/preview.jpg?v=6" />
   <meta property="og:image:alt" content="A figure in green held up by two blimps, with drones out to each side pulling on thin glowing threads" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="data:," />
-  <link rel="stylesheet" href="./styles.css?v=6" />
+  <link rel="stylesheet" href="./styles.css?v=7" />
   <script type="importmap">
     { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.183.0/build/three.module.js" } }
   </script>
@@ -24,7 +24,7 @@
   <div id="hud">
     <div class="brand"><span>HOBMAN</span> INDUSTRIES</div>
     <div class="subtitle">THE INVISIBLE PULLEY / EXPERIENCE LAB</div>
-    <div id="status">Click to capture mouse. WASD move, ↑/↓ up/down, RMB or E grab, LMB pulse/throw.</div>
+    <div id="status">Click the view, then fly with W A S D.</div>
     <div class="meter"><span>Lift</span><b id="liftBar"></b></div>
     <div class="meter"><span>Field</span><b id="fieldBar"></b></div>
   </div>
@@ -35,29 +35,30 @@
     <button id="revealWeb" type="button" aria-pressed="true">Hide mechanism</button>
     <button id="restart" type="button">Reset</button>
     <output id="telemetry" aria-label="Flight telemetry"></output>
-    <p id="mechanismNote">Illustrative load path: blimps hold you up → four outlying drones pull you sideways → harness / object. Brightness shows relative load, not measured force.</p>
   </nav>
+
+  <p id="mechanismNote">Illustrative load path: blimps hold you up → four outlying drones pull you sideways → harness / object. Buildings can block a drone’s line, which weakens the pull. Brightness shows relative load, not measured force.</p>
 
   <div id="reticle">◇</div>
 
   <div id="help">
-    <b>Playable controls</b><br />
-    Mouse: look around<br />
-    W: fast forward &middot; S: slow reverse &middot; A / D: strafe<br />
-    Superman mode: W follows your gaze, and S is quick<br />
-    ↑ / ↓ (or Space / Left Ctrl): fly up / down<br />
-    Shift: boost (forward / up / down) &middot; X: brake to hover<br />
-    E or Right Mouse: grab / release the highlighted object<br />
-    Mouse wheel / Q and C: bring object closer / further<br />
-    Left Mouse: push an object, or throw the one you hold<br />
-    Blimps carry the weight. Four winch drones, out to the front, back, left and right, pull you sideways. 24 strings hold your body, letting go and re-attaching as your pose changes, and 16 hold what you lift<br />
-    F: test the fall arrest (helium bladders and parachute)<br />
-    P: change flight style &middot; V: hide / reveal mechanism<br />
-    I: invert mouse look &middot; R: restart
+    <b>W A S D</b> fly &middot; <b>Mouse</b> look<br />
+    <b>&uarr; / &darr;</b> up / down &middot; <b>Shift</b> faster<br />
+    <b>E</b> pick up or let go
+    <div class="help-more">
+      Space / Z: also up / down &middot; X: stop and hover<br />
+      Left click: push, or throw what you hold<br />
+      Right click: also picks up or lets go<br />
+      Mouse wheel or Q / C: bring it closer / further<br />
+      P: Peter Pan (turns head first any way) or Superman flight &middot; V: hide or show the mechanism<br />
+      F: test the fall arrest &middot; I: invert the mouse &middot; R: reset
+    </div>
+    <button id="helpToggle" type="button" aria-expanded="false">All controls</button> <span class="help-key">H</span>
   </div>
 
   <div id="mission">
-    Aim at a glowing object, press E to lift it, then look to guide it. Place the three blue cores on the green pads. This is a concept visualisation, not validated engineering or a human-flight safety model.
+    <b>Goal:</b> put the three blue cores on the green pads.
+    <small>A concept, not validated engineering or a human-flight safety model.</small>
   </div>
 
   <div id="touchControls" aria-label="Touch flight controls">
@@ -67,7 +68,7 @@
     <div class="touch-actions">
       <button type="button" data-hold="Space" aria-label="Ascend">UP</button>
       <button type="button" data-press="KeyE" aria-label="Lift or release cargo">LIFT</button>
-      <button type="button" data-hold="ControlLeft" aria-label="Descend">DOWN</button>
+      <button type="button" data-hold="KeyZ" aria-label="Descend">DOWN</button>
       <button type="button" data-press="TouchPulse" aria-label="Pulse or throw cargo">PULSE</button>
       <button type="button" data-hold="ShiftLeft" class="touch-wide" aria-label="Boost">BOOST</button>
       <button type="button" data-hold="KeyX" class="touch-wide" aria-label="Brake to hover">HOVER</button>
@@ -122,6 +123,6 @@
     })();
   </script>
 
-  <script type="module" src="./main.js?v=27"></script>
+  <script type="module" src="./main.js?v=30"></script>
 </body>
 </html>
